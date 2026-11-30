@@ -162,9 +162,10 @@ html:not([zen-single-toolbar="true"], [zen-sidebar-expanded="true"])
     border-radius: var(--nebula-border-radius) !important;
     position: relative !important;
     box-shadow: 0 0 3px transparent !important;
-    transition:
-      background-color 0.3s ease,
-      box-shadow 0.3s ease !important;
+    /* Only the colour fades: Gecko animates background-color off the main
+     * thread, while a box-shadow transition repainted the tab list on every
+     * frame of every hover. */
+    transition: background-color 0.3s ease !important;
   }
 
   /* ----- Pinned tabs ----- */
@@ -278,7 +279,7 @@ html:not([zen-single-toolbar="true"], [zen-sidebar-expanded="true"])
     /* Keep the favicon glow instead of replacing it with the generic
      * hover gradient, which may be configured as monochrome. */
     &:hover::before {
-      opacity: 0 !important;
+      content: none !important;
     }
   }
 
@@ -296,9 +297,7 @@ html:not([zen-single-toolbar="true"], [zen-sidebar-expanded="true"])
   overflow: hidden !important;
   background-color: var(--nebula-color-selected) !important;
   box-shadow: 0 0 3px var(--nebula-color-shadow) !important;
-  transition:
-    background-color 0.3s ease,
-    box-shadow 0.3s ease !important;
+  transition: background-color 0.3s ease !important;
 }
 
 /* The glow is blurred once and slid with a compositor-only transform instead
@@ -377,6 +376,12 @@ html[nebula-collapsed-toolbar]
   }
 }
 
+@media (-moz-pref("nebula-glow-gradient", 4)) {
+  .tabbrowser-tab[multiselected] .tab-background::after {
+    background-image: var(--nebula-glow-custom);
+  }
+}
+
 /* Animation */
 @keyframes multiselect-glow-gradient {
   from {
@@ -393,13 +398,9 @@ html[nebula-collapsed-toolbar]
 .tabbrowser-tab {
   position: relative;
   overflow: hidden;
-}
 
-.tabbrowser-tab::before {
-  content: "";
-  position: absolute;
-  inset: 3px;
-  background: linear-gradient(
+  /* One gradient definition shared by both glow layers below. */
+  --nebula-hover-glow: linear-gradient(
     45deg,
     color-mix(in srgb, var(--zen-primary-color) 5%, black),
     color-mix(in srgb, var(--zen-primary-color) 30%, black),
@@ -408,12 +409,110 @@ html[nebula-collapsed-toolbar]
     color-mix(in srgb, var(--zen-primary-color) 50%, black),
     color-mix(in srgb, var(--zen-primary-color) 15%, black)
   );
+}
+
+/* Gradient Style Variations */
+@media (-moz-pref("nebula-glow-gradient", 2)) {
+  .tabbrowser-tab {
+    --nebula-hover-glow: linear-gradient(
+      45deg,
+      light-dark(#ddd, #fff),
+      light-dark(#eee, #ddd),
+      light-dark(#ddd, #bbb),
+      light-dark(#fff, #000),
+      light-dark(#eee, #ddd),
+      light-dark(#ddd, #fff)
+    );
+  }
+}
+
+@media (-moz-pref("nebula-glow-gradient", 3)) {
+  .tabbrowser-tab {
+    --nebula-hover-glow: linear-gradient(
+      45deg,
+      #ff8a00,
+      #e52e71,
+      #7f00ff,
+      #00c9ff,
+      #ff8a00
+    );
+  }
+}
+
+@media (-moz-pref("nebula-glow-gradient", 4)) {
+  .tabbrowser-tab {
+    --nebula-hover-glow: var(--nebula-glow-custom);
+  }
+}
+
+/* Ordinary tabs: the glow lives in the tab background's ::after, which these
+ * tabs do not otherwise use. The background's rounded overflow clip shapes
+ * it, so the blurred strip can be three tab-widths wide and slide with a
+ * compositor-only transform (as the multiselect glow does). Sliding the
+ * gradient with background-position instead re-rendered the blurred layer on
+ * the main thread every frame, which was most of the sidebar's hover cost.
+ * It sits above the background tint, so it is drawn a little fainter than the
+ * fallback layer below, which the tint covers. */
+@media not (-moz-pref("nebula-glow-gradient", 0)) {
+  #zen-main-app-wrapper
+    .tabbrowser-tab:hover:not(
+      [selected],
+      [visuallyselected],
+      [multiselected],
+      .zen-essentials-container .tabbrowser-tab,
+      :has(.tab-close-button:hover, .tab-reset-button:hover)
+    )
+    > .tab-stack
+    > .tab-background::after {
+    content: "";
+    position: absolute;
+    inset: 1px auto 1px 1px;
+    z-index: -1;
+    width: 300%;
+    height: auto;
+    background-image: var(--nebula-hover-glow);
+    background-position: 0% 50%;
+    background-size: calc(200% / 3) 200%;
+    filter: blur(10px) contrast(120%);
+    opacity: 0.4;
+    animation: tab-hover-glide 3.5s linear infinite;
+    pointer-events: none;
+  }
+}
+
+@starting-style {
+  #zen-main-app-wrapper
+    .tabbrowser-tab:hover
+    > .tab-stack
+    > .tab-background::after {
+    opacity: 0;
+  }
+}
+
+@keyframes tab-hover-glide {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(calc(-200% / 3));
+  }
+}
+
+/* Selected, multiselected and Essentials tabs use their background's ::after
+ * for other glows, so they keep this layer. It exists only while the tab is
+ * hovered: a blurred layer on every tab, even fully transparent, slowed each
+ * repaint of the tab list. @starting-style fades it in. */
+.tabbrowser-tab::before {
+  position: absolute;
+  inset: 3px;
+  background: var(--nebula-hover-glow);
   background-size: 200% 200%;
   border-radius: var(--nebula-border-radius);
   clip-path: inset(0 round var(--nebula-border-radius));
-  animation: tab-hover-gradient 3.5s linear infinite paused;
-  opacity: 0;
-  filter: blur(10px) brightness(1) contrast(120%);
+  animation: tab-hover-gradient 3.5s linear infinite;
+  opacity: 0.5;
+  filter: blur(10px) contrast(120%);
   transition: opacity 0.7s ease-in-out;
   pointer-events: none;
 }
@@ -423,51 +522,26 @@ html[nebula-collapsed-toolbar] .tabbrowser-tab::before {
   inset: 2px 6px;
 }
 
-/* Gradient Style Variations */
-@media (-moz-pref("nebula-glow-gradient", 0)) {
-  .tabbrowser-tab::before {
-    display: none;
+@media not (-moz-pref("nebula-glow-gradient", 0)) {
+  .tabbrowser-tab:hover:is(
+      [selected],
+      [visuallyselected],
+      [multiselected],
+      .zen-essentials-container .tabbrowser-tab
+    )::before {
+    content: "";
   }
 }
 
-@media (-moz-pref("nebula-glow-gradient", 2)) {
-  .tabbrowser-tab::before {
-    background: linear-gradient(
-      45deg,
-      light-dark(#ddd, #fff),
-      light-dark(#eee, #ddd),
-      light-dark(#ddd, #bbb),
-      light-dark(#fff, #000),
-      light-dark(#eee, #ddd),
-      light-dark(#ddd, #fff)
-    );
-    background-size: 200% 200%;
+@starting-style {
+  .tabbrowser-tab:hover::before {
+    opacity: 0;
   }
-}
-
-@media (-moz-pref("nebula-glow-gradient", 3)) {
-  .tabbrowser-tab::before {
-    background: linear-gradient(
-      45deg,
-      #ff8a00,
-      #e52e71,
-      #7f00ff,
-      #00c9ff,
-      #ff8a00
-    );
-    background-size: 200% 200%;
-  }
-}
-
-/* Interactive States */
-.tabbrowser-tab:hover::before {
-  animation-play-state: running;
-  opacity: 0.5;
 }
 
 .tabbrowser-tab:has(.tab-close-button:hover, .tab-reset-button:hover)::before,
 .zen-essentials-container .tabbrowser-tab[selected]::before {
-  opacity: 0 !important;
+  content: none !important;
 }
 
 /* Animation */
@@ -478,6 +552,23 @@ html[nebula-collapsed-toolbar] .tabbrowser-tab::before {
 
   to {
     background-position: 200% 50%;
+  }
+}
+
+/* Keep the hover glow still: the same gradient without the slide, so
+ * hovering costs no animation work at all. */
+@media (-moz-pref("nebula-hover-glow-still")) {
+  .tabbrowser-tab::before,
+  #zen-main-app-wrapper
+    .tabbrowser-tab:hover:not(
+      [selected],
+      [visuallyselected],
+      [multiselected],
+      .zen-essentials-container .tabbrowser-tab
+    )
+    > .tab-stack
+    > .tab-background::after {
+    animation-play-state: paused !important;
   }
 }
 

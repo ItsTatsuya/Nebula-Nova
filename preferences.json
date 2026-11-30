@@ -1,5 +1,12 @@
 [
   {
+    "id": "nebula-js-note",
+    "type": "text",
+    "label": "Media artwork, the icon-color tab glow, the custom font, popup blur and color swatches need Nebula Nova's script. Sine runs scripts from mods installed outside its store only when \"Allow unsafe JS\" is on in Sine's settings.",
+    "margin": "12px 0",
+    "size": "12px"
+  },
+  {
     "type": "text",
     "label": "🎨 Appearance",
     "margin": "24px 0 12px",
@@ -9,6 +16,29 @@
     "type": "separator",
     "label": "✨ Glass",
     "margin": "16px 0 12px"
+  },
+  {
+    "type": "dropdown",
+    "property": "nebula-glass-preset",
+    "label": "Glass intensity",
+    "value": "number",
+    "defaultValue": 2,
+    "placeholder": false,
+    "options": [
+      {
+        "label": "Light",
+        "value": 1
+      },
+      {
+        "label": "Balanced (adjust below)",
+        "value": 2
+      },
+      {
+        "label": "Strong",
+        "value": 3
+      }
+    ],
+    "margin": "12px 0"
   },
   {
     "type": "string",
@@ -359,8 +389,46 @@
       {
         "label": "Rainbow",
         "value": 3
+      },
+      {
+        "label": "Custom",
+        "value": 4
       }
     ],
+    "margin": "12px 0"
+  },
+  {
+    "type": "string",
+    "property": "var-nebula-glow-color-1",
+    "label": "Custom glow start color",
+    "defaultValue": "#ff8a00",
+    "placeholder": "#ff8a00",
+    "border": "value",
+    "margin": "12px 0"
+  },
+  {
+    "type": "string",
+    "property": "var-nebula-glow-color-2",
+    "label": "Custom glow middle color",
+    "defaultValue": "#e52e71",
+    "placeholder": "#e52e71",
+    "border": "value",
+    "margin": "12px 0"
+  },
+  {
+    "type": "string",
+    "property": "var-nebula-glow-color-3",
+    "label": "Custom glow end color",
+    "defaultValue": "#00c9ff",
+    "placeholder": "#00c9ff",
+    "border": "value",
+    "margin": "12px 0"
+  },
+  {
+    "type": "checkbox",
+    "property": "nebula-hover-glow-still",
+    "label": "Keep the hover glow still",
+    "defaultValue": false,
     "margin": "12px 0"
   },
   {
@@ -554,6 +622,13 @@
       }
     ],
     "margin": "12px 0"
+  },
+  {
+    "id": "nebula-bookmarks-single-toolbar-note",
+    "type": "text",
+    "label": "Bookmarks toolbar auto-hide needs Zen's Multiple toolbars or Collapsed sidebar layout. With Single toolbar, the bookmarks toolbar stays visible.",
+    "margin": "12px 0",
+    "size": "12px"
   },
   {
     "type": "text",

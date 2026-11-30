@@ -23,16 +23,23 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install bun
-        uses: oven-sh/setup-bun@v2
+      - name: Set up Node
+        uses: actions/setup-node@v4
         with:
-          bun-version: 1.4.2
+          node-version: lts/*
+          cache: npm
 
       - name: Install dependencies
-        run: bun ci
+        run: npm ci
 
       - name: Lint code
-        run: bun lint
+        run: npm run lint
 
       - name: Audit configuration
-        run: bun run check:config
+        run: npm run check:config
+
+      - name: Check invariants
+        run: npm run check:invariants
+
+      - name: Property tests
+        run: RUNS=500 npm run check:properties

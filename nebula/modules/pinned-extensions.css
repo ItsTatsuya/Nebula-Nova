@@ -164,6 +164,13 @@
     opacity: 0.5;
   }
 
+  /* Keep the hover glow still (Tabs and sidebar setting). */
+  @media (-moz-pref("nebula-hover-glow-still")) {
+    .unified-extensions-item:hover::before {
+      animation-play-state: paused;
+    }
+  }
+
   .unified-extensions-item:has(
       .close-button:hover,
       .reset-button:hover
@@ -188,6 +195,15 @@
         light-dark(#eee, #ddd),
         light-dark(#ddd, #fff)
       );
+      background-size: 200% 200%;
+      animation: tab-hover-gradient 3.5s linear infinite;
+      animation-play-state: paused;
+    }
+  }
+
+  @media (-moz-pref("nebula-glow-gradient", 4)) {
+    .unified-extensions-item::before {
+      background: var(--nebula-glow-custom);
       background-size: 200% 200%;
       animation: tab-hover-gradient 3.5s linear infinite;
       animation-play-state: paused;

@@ -342,10 +342,26 @@
   }
 }
 
+/* Custom gradient (Style 4) */
+@media (-moz-pref("nebula-glow-gradient", 4)) {
+  #urlbar[open] #urlbar-results > *::before {
+    background: var(--nebula-glow-custom);
+    background-size: 300% 100%;
+    filter: blur(20px) brightness(1);
+  }
+}
+
 /* Smooth opacity transition on hover */
 #urlbar[open] #urlbar-results > *:hover::before {
   opacity: 0.81;
   animation-play-state: running;
+}
+
+/* Keep the hover glow still (Tabs and sidebar setting). */
+@media (-moz-pref("nebula-hover-glow-still")) {
+  #urlbar[open] #urlbar-results > *:hover::before {
+    animation-play-state: paused;
+  }
 }
 
 @keyframes urlbar-gradient {

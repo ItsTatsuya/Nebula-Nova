@@ -403,9 +403,8 @@ await fresh.updateFaviconColor({
   target: redTab,
   detail: { changed: ["image"] },
 });
-assert.equal(
-  glowTimers.size,
-  1,
+assert.ok(
+  glowTimers.size === 0 && pendingTab.listeners.size === 2,
   "Background icons must not restart the selected icon's load",
 );
 context.gBrowser.selectedTab = redTab;
@@ -470,12 +469,21 @@ assert.ok(!glowStyles.has("--nebula-selected-favicon-color"));
 assert.equal(pendingTab.listeners.size, 0);
 assert.equal(glowTimers.size, 0);
 
+// A slow icon has no deadline: it still paints whenever it arrives.
 await fresh.updateFaviconColor();
-const timedOutGlow = runGlowTimer();
-await runGlowTimer(3000);
-await timedOutGlow;
+const slowGlow = runGlowTimer();
+assert.equal(glowTimers.size, 0, "Icon loads must not time out");
+pendingTab.iconImage.complete = true;
+pendingTab.iconImage.naturalWidth = 16;
+pendingTab.iconImage.emit("load");
+await slowGlow;
+assert.equal(
+  glowStyles.get("--nebula-selected-favicon-color"),
+  "rgb(60, 240, 80)",
+);
 assert.equal(pendingTab.listeners.size, 0);
-assert.equal(glowTimers.size, 0);
+pendingTab.iconImage.complete = false;
+pendingTab.iconImage.naturalWidth = 0;
 
 await fresh.updateFaviconColor();
 const destroyedGlow = runGlowTimer();

@@ -123,23 +123,8 @@
   }
 
   /* These previews/cards are independent, with unequal or wide content insets. */
-  .zenThemeMarketplaceItem,
-  #zenLayoutList [layout] img,
-  #zen-theme-builder-color-picker,
-  #zen-theme-builder-color-picker-canvas {
+  .zenThemeMarketplaceItem {
     border-radius: var(--nebula-settings-radius) !important;
-  }
-
-  #zen-theme-builder {
-    border-radius: calc(var(--nebula-settings-radius) + 15px) !important;
-  }
-
-  #zen-theme-builder-color-picker-deck {
-    /* Its outside edge is inset 10px from the picker. */
-    border-radius: max(
-      0px,
-      calc(var(--nebula-settings-radius) - 10px)
-    ) !important;
   }
 
   setting-group,
@@ -149,8 +134,7 @@
 
   button,
   menulist,
-  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]),
-  .zenCKSOption-input {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]) {
     border-radius: var(--nebula-settings-radius) !important;
   }
 

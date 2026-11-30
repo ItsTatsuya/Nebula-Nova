@@ -1,2 +1,2 @@
-bun lint
-bun run check:config
+npm run lint
+npm run check:config

@@ -178,6 +178,62 @@
     }
   }
 
+  /* Single toolbar has no bar under the address bar to reveal bookmarks
+   * from, so auto-hide is off there. Show a note in place of the choice. */
+  @media (-moz-pref("zen.view.use-single-toolbar")) {
+    .sineItemPreferenceDialogContent #nebula-bookmarks-autohide {
+      display: none !important;
+    }
+  }
+
+  @media not (-moz-pref("zen.view.use-single-toolbar")) {
+    .sineItemPreferenceDialogContent #nebula-bookmarks-single-toolbar-note {
+      display: none !important;
+    }
+  }
+
+  /* Light and Strong set their own blur; the fields tune Balanced only. */
+  @media not (-moz-pref("nebula-glass-preset", 2)) {
+    .sineItemPreferenceDialogContent
+      :is(#var-nebula-glass-blur, #var-nebula-glass-saturation) {
+      display: none !important;
+    }
+  }
+
+  /* Sine skips scripts of mods installed outside its store unless unsafe
+   * JS is allowed. Explain why script features do nothing in that case. */
+  @media (-moz-pref("sine.allow-unsafe-js")) {
+    .sineItemPreferenceDialogContent #nebula-js-note {
+      display: none !important;
+    }
+  }
+
+  /* The custom gradient's colors only matter with the Custom glow. */
+  @media not (-moz-pref("nebula-glow-gradient", 4)) {
+    .sineItemPreferenceDialogContent [id^="var-nebula-glow-color-"] {
+      display: none !important;
+    }
+  }
+
+  /* Native color swatch the core script adds beside each color field. */
+  .sineItemPreferenceDialogContent .nebula-color-picker {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    margin-inline-end: 6px;
+    padding: 0;
+    border: none;
+    border-radius: var(--nebula-radius-small);
+    background: none;
+    cursor: pointer;
+  }
+
+  @media (-moz-pref("nebula-glow-gradient", 0)) {
+    .sineItemPreferenceDialogContent #nebula-hover-glow-still {
+      display: none !important;
+    }
+  }
+
   @media not (-moz-pref("nebula-media-background-enabled")) {
     .sineItemPreferenceDialogContent #nebula-media-background-style {
       display: none !important;

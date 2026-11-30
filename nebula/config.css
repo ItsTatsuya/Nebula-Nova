@@ -11,6 +11,16 @@
     var(--var-nebula-color-glass-dark, rgb(0 0 0 / 40%))
   ) !important;
 
+  /* Custom hover glow. The first color closes the loop, so the sliding
+   * gradient repeats without a seam. */
+  --nebula-glow-custom: linear-gradient(
+    45deg,
+    var(--var-nebula-glow-color-1, #ff8a00),
+    var(--var-nebula-glow-color-2, #e52e71),
+    var(--var-nebula-glow-color-3, #00c9ff),
+    var(--var-nebula-glow-color-1, #ff8a00)
+  ) !important;
+
   /* Layout */
   /* Radius scale. Surfaces (tabs, cards, the URL bar, panels) use the
    * configured radius. Controls nested in a surface subtract a 4px inset, and
@@ -66,6 +76,40 @@
     var(--var-nebula-color-shadow-light, rgb(255 255 255 / 5.5%)),
     var(--var-nebula-color-shadow-dark, rgb(0 0 0 / 55%))
   ) !important;
+}
+
+/* Glass intensity presets. Balanced uses the Blur strength and Color boost
+ * settings above. Light and Strong replace them, and also the glass tint
+ * unless Customize colors is on. The core script mirrors these values for
+ * the transparent-page filter. */
+@media (-moz-pref("nebula-glass-preset", 1)) {
+  :root {
+    --nebula-glass: blur(14px) saturate(120%) !important;
+  }
+
+  @media not (-moz-pref("nebula-show-color-settings")) {
+    :root {
+      --nebula-color-glass: light-dark(
+        rgb(255 255 255 / 55%),
+        rgb(0 0 0 / 50%)
+      ) !important;
+    }
+  }
+}
+
+@media (-moz-pref("nebula-glass-preset", 3)) {
+  :root {
+    --nebula-glass: blur(56px) saturate(170%) !important;
+  }
+
+  @media not (-moz-pref("nebula-show-color-settings")) {
+    :root {
+      --nebula-color-glass: light-dark(
+        rgb(255 255 255 / 30%),
+        rgb(0 0 0 / 30%)
+      ) !important;
+    }
+  }
 }
 
 /* Opaque glass when blur is unwanted or cannot work: the OS asks for reduced

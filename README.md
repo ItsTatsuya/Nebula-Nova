@@ -2,7 +2,7 @@
 
 <img src="screenshots/banner.svg" alt="Nebula Nova: a glass theme for Zen Browser" width="100%" />
 
-[![Version](https://img.shields.io/badge/version-4.0.0-302b63?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-4.1.0-302b63?style=flat-square)](CHANGELOG.md)
 [![Zen Browser](https://img.shields.io/badge/Zen-1.24-24243e?style=flat-square)](https://zen-browser.app/)
 [![Sine](https://img.shields.io/badge/installs%20with-Sine-0f0c29?style=flat-square)](https://github.com/CosmoCreeper/Sine)
 [![License](https://img.shields.io/github/license/ItsTatsuya/Nebula-Nova?style=flat-square)](LICENSE)
@@ -90,12 +90,12 @@ Still stuck? [Open an issue](https://github.com/ItsTatsuya/Nebula-Nova/issues) w
 
 ## Contributing
 
-Pull requests are welcome. The project uses [Bun](https://bun.sh/):
+Pull requests are welcome. The project uses [Node.js](https://nodejs.org/) and npm:
 
 ```sh
-bun install            # dev tools and the pre-commit hook
-bun run check:config   # checks settings against the code and docs
-bun run lint           # Prettier and Stylelint
+npm install            # dev tools and the pre-commit hook
+npm run check:config   # checks settings against the code and docs
+npm run lint           # Prettier and Stylelint
 ```
 
 Read the [configuration reference](docs/configuration.md) before adding a setting. For quick CSS experiments, see Zen's [live editing guide](https://docs.zen-browser.app/guides/live-editing).

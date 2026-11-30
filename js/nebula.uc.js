@@ -2,7 +2,7 @@
 // @name           Nebula Nova
 // @description    Central engine for Nebula Nova with all modules
 // @author         ItsTatsuya
-// @version        4.0.0
+// @version        4.1.0
 // @include        main
 // @grant          none
 // ==/UserScript==
@@ -157,7 +157,8 @@
           if (data === "nebula-active-tab-glow") this.updateFaviconColor();
           if (
             data.startsWith("var-nebula-") ||
-            data === "nebula-ui-font-custom"
+            data === "nebula-ui-font-custom" ||
+            data === "nebula-glass-preset"
           ) {
             // Text fields write on every keystroke; restyle once they settle.
             clearTimeout(this._configSyncTimer);
@@ -171,8 +172,7 @@
 
       this.updateFaviconColor = this.updateFaviconColor.bind(this);
       this.updateLoadingState = this.updateLoadingState.bind(this);
-      this.updateSliding = this.updateSliding.bind(this);
-      this._toolbox = null;
+      this.updateParentPage = this.updateParentPage.bind(this);
       this._configSyncTimer = null;
     }
 
@@ -222,14 +222,6 @@
       });
       updateCompactMode();
 
-      // The compact sidebar slides in and out partly off-screen, where the
-      // transparent-page glass filter has no backdrop and would show its
-      // floor as a black edge. Mark the slide so CSS uses plain glass then.
-      this._toolbox = document.getElementById("navigator-toolbox");
-      this._toolbox?.addEventListener("transitionrun", this.updateSliding);
-      this._toolbox?.addEventListener("transitionend", this.updateSliding);
-      this._toolbox?.addEventListener("transitioncancel", this.updateSliding);
-
       // Toolbar mode detection
       this.modeObserver = new MutationObserver(() => this.updateToolbarModes());
       this.modeObserver.observe(this.root, {
@@ -248,6 +240,7 @@
         );
         this._prefs.addObserver("var-nebula-", this._prefObserver);
         this._prefs.addObserver("nebula-ui-font-custom", this._prefObserver);
+        this._prefs.addObserver("nebula-glass-preset", this._prefObserver);
       } catch (err) {
         Nebula.logger.warn(
           `⚠️ [Polyfill] Could not observe favicon glow preference: ${err}`,
@@ -277,15 +270,30 @@
       );
       this.updateLoadingState();
 
+      // Settings and other parent-process about: pages are see-through with
+      // transparent browsing, so the compact sidebar puts a solid floor under
+      // its glass while one is selected. A tab changes process when it
+      // navigates between such a page and the web.
+      gBrowser.tabContainer.addEventListener(
+        "TabSelect",
+        this.updateParentPage,
+      );
+      gBrowser.tabContainer.addEventListener(
+        "TabRemotenessChange",
+        this.updateParentPage,
+      );
+      this.updateParentPage();
+
       Nebula.logger.log("✅ [Polyfill] Detection active.");
     }
 
-    /** Marks the compact sidebar while its slide transition runs. */
-    updateSliding(e) {
-      if (e.target !== this._toolbox || e.propertyName !== "translate") return;
-      this._toolbox.toggleAttribute(
-        "nebula-sliding",
-        e.type === "transitionrun",
+    /** Marks the root while the selected tab shows a parent-process page. */
+    updateParentPage() {
+      if (this._destroyed || !window.gBrowser) return;
+      const browser = gBrowser.selectedBrowser;
+      this.root.toggleAttribute(
+        "nebula-parent-page",
+        !!browser && !browser.isRemoteBrowser,
       );
     }
 
@@ -370,10 +378,35 @@
         property = "filter";
         candidate = `grayscale(${value})`;
       }
-      if (value && CSS.supports(property, candidate)) return value;
+      if (
+        value &&
+        this._selfContained(value) &&
+        CSS.supports(property, candidate)
+      )
+        return value;
       return entry.property === "nebula-ui-font-custom"
         ? "system-ui"
         : entry.defaultValue;
+    }
+
+    /**
+     * CSS.supports() accepts a value that ends inside a comment, string or
+     * function, because the parser closes them at the end of input. Pasted
+     * into the shared sheet, such a value swallows every later declaration.
+     */
+    _selfContained(value) {
+      if (/\/\*|\\|[\x00-\x1f]/.test(value)) return false;
+      let quote = null;
+      let depth = 0;
+      for (const char of value) {
+        if (quote) {
+          if (char === quote) quote = null;
+        } else if (char === '"' || char === "'") quote = char;
+        else if (char === "(") depth++;
+        else if (char === ")" && --depth < 0) return false;
+        else if (";{}!".includes(char)) return false;
+      }
+      return !quote && depth === 0;
     }
 
     /** Settings and Places are separate documents, so root variables must be bridged. */
@@ -436,7 +469,18 @@
      * the user's blur and saturation are generated into one SVG filter.
      */
     _underlayDeclarations() {
+      // Light and Strong replace the blur fields; keep in step with
+      // config.css.
+      const presets = {
+        1: { "glass-blur": "14px", "glass-saturation": "120%" },
+        3: { "glass-blur": "56px", "glass-saturation": "170%" },
+      };
+      let preset = 2;
+      try {
+        preset = this._services().prefs.getIntPref("nebula-glass-preset", 2);
+      } catch {}
       const value = (suffix) => {
+        if (presets[preset]) return presets[preset][suffix];
         const entry = this._configPrefs.find((e) =>
           e.property.endsWith(suffix),
         );
@@ -452,7 +496,9 @@
       // The floor is clipped to the element: unclipped, it fills the blur's
       // inflated region and darkens the edges. Resetting alpha after the blur
       // renormalises the edges to pixels inside the element, so opaque pages
-      // match plain blur().
+      // match plain blur(). The floor is Zen's own window background, which
+      // is what shows behind a transparent page: a black floor made the
+      // settled sidebar go black there after its glass slide.
       const filter = (id, color) =>
         `<filter id="${id}" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">` +
         `<feFlood flood-color="${color}" x="0" y="0" width="100%" height="100%" result="floor"/>` +
@@ -461,7 +507,7 @@
         `<feComponentTransfer><feFuncA type="linear" slope="0" intercept="1"/></feComponentTransfer>` +
         `<feColorMatrix type="saturate" values="${amount}"/></filter>`;
       const svg = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
-        `<svg xmlns="http://www.w3.org/2000/svg">${filter("dark", "black")}${filter("light", "white")}</svg>`,
+        `<svg xmlns="http://www.w3.org/2000/svg">${filter("dark", "#1b1b1b")}${filter("light", "#ebebeb")}</svg>`,
       )}`;
       return (
         `--nebula-glass-underlay-dark: url("${svg}#dark") !important;` +
@@ -603,9 +649,10 @@
           const img = tab.iconImage || tab.querySelector(".tab-icon-image");
           if (!img) throw new Error("Selected tab has no favicon image");
           if (!img.complete || !img.naturalWidth) {
+            // No timeout: a slow icon must still paint when it arrives. A tab
+            // switch, icon change, or destroy() cancels the wait instead.
             await new Promise((resolve, reject) => {
               const finish = (error) => {
-                clearTimeout(timeout);
                 img.removeEventListener("load", loaded);
                 img.removeEventListener("error", failed);
                 if (this._faviconLoadCancel === cancel)
@@ -620,10 +667,6 @@
               const failed = () => finish(new Error("Favicon failed to load"));
               const cancel = () =>
                 finish(new Error("Favicon request cancelled"));
-              const timeout = setTimeout(
-                () => finish(new Error("Favicon load timed out")),
-                3000,
-              );
               this._faviconLoadCancel = cancel;
               img.addEventListener("load", loaded);
               img.addEventListener("error", failed);
@@ -783,16 +826,6 @@
       this.compactObserver?.disconnect();
       this.compactObserver = null;
       this.root.removeAttribute("nebula-compact-mode");
-      if (this._toolbox) {
-        for (const type of [
-          "transitionrun",
-          "transitionend",
-          "transitioncancel",
-        ])
-          this._toolbox.removeEventListener(type, this.updateSliding);
-        this._toolbox.removeAttribute("nebula-sliding");
-        this._toolbox = null;
-      }
       this.modeObserver?.disconnect();
       this._gBrowserWaitResolve?.(false);
       this._gBrowserWaitResolve = null;
@@ -807,6 +840,7 @@
       for (const name of [
         "nebula-active-tab-glow",
         "nebula-ui-font-custom",
+        "nebula-glass-preset",
         "var-nebula-",
       ]) {
         try {
@@ -852,8 +886,17 @@
           "TabAttrModified",
           this.updateLoadingState,
         );
+        gBrowser.tabContainer.removeEventListener(
+          "TabSelect",
+          this.updateParentPage,
+        );
+        gBrowser.tabContainer.removeEventListener(
+          "TabRemotenessChange",
+          this.updateParentPage,
+        );
       }
       this.root.removeAttribute("nebula-page-loading");
+      this.root.removeAttribute("nebula-parent-page");
 
       this.root.removeAttribute("nebula-single-toolbar");
       this.root.removeAttribute("nebula-multi-toolbar");
@@ -915,7 +958,10 @@
 
       const moduleInstance = this;
 
-      proto.blendWithWhiteOverlay = function (baseColor, opacity) {
+      proto.blendWithWhiteOverlay = this._patchedMethod = function (
+        baseColor,
+        opacity,
+      ) {
         if (!moduleInstance._patched) {
           return original.call(this, baseColor, opacity);
         }
@@ -951,10 +997,16 @@
 
       if (this._patched) {
         const proto = this._patchedPrototype;
-        if (proto && this._origMethods.has(proto)) {
+        // Another mod may have wrapped this patch since; restoring would drop
+        // its wrapper. The patch stays inert once _patched is false.
+        if (
+          proto?.blendWithWhiteOverlay === this._patchedMethod &&
+          this._origMethods.has(proto)
+        ) {
           proto.blendWithWhiteOverlay = this._origMethods.get(proto);
-          this._origMethods.delete(proto);
         }
+        this._origMethods.delete(proto);
+        this._patchedMethod = null;
         this._patched = false;
         this._patchedPrototype = null;
       }
@@ -973,7 +1025,6 @@
       this.originalActivateMediaControls = null;
       this.patchedActivateMediaControls = null;
       this.cardObserver = null;
-      this._controllerWaitTimer = null;
       this._destroyed = false;
       this._prefs = null;
       this.backgroundEnabled = false;
@@ -985,49 +1036,16 @@
 
     init() {
       this._destroyed = false;
-      this._controllerWaitTries = 0;
-      this._waitForController();
-    }
-
-    _waitForController() {
-      if (this._destroyed) return;
-      if (
-        typeof window.gZenMediaController?.activateMediaControls ===
-          "function" &&
-        document.querySelector("#zen-media-controls-toolbar")
-      ) {
-        this._onControllerReady();
-      } else if (++this._controllerWaitTries <= 150) {
-        // Popup windows never get the media toolbar; give up after 30s.
-        this._controllerWaitTimer = setTimeout(() => {
-          this._controllerWaitTimer = null;
-          this._waitForController();
-        }, 200);
-      }
-    }
-
-    _onControllerReady() {
-      if (this.originalActivateMediaControls) return;
-
-      const manager = window.gZenMediaController;
+      // Popup windows have no media toolbar.
       this.toolbar = document.querySelector("#zen-media-controls-toolbar");
-      const original = manager.activateMediaControls;
-      this.originalActivateMediaControls = original;
-      this.patchedActivateMediaControls = (controller, browser) => {
-        // Another mod may have wrapped this patch; stay inert after destroy().
-        if (this._destroyed) return original.call(manager, controller, browser);
-        const existingCards = new Set(this._getCards());
-        const result = original.call(manager, controller, browser);
-        const newCard = this._getCards().find(
-          (card) =>
-            !existingCards.has(card) && !card.hasAttribute("media-sharing"),
-        );
-        if (newCard) this._bindCard(newCard, controller, browser);
-        return result;
-      };
-      manager.activateMediaControls = this.patchedActivateMediaControls;
+      if (!this.toolbar) return;
 
-      this.cardObserver = new MutationObserver(() => this._pruneCards());
+      // Zen builds its media controller after the window's delayed startup,
+      // which can come long after this script runs (a window opened in the
+      // background, a slow session restore). Waiting on a timer gave up and
+      // left the whole session without artwork. Watching the toolbar instead
+      // hooks in no later than the first card Zen adds.
+      this.cardObserver = new MutationObserver(() => this._onCardsChanged());
       this.cardObserver.observe(this.toolbar, { childList: true });
       try {
         this._prefs =
@@ -1048,8 +1066,36 @@
           `⚠️ [MediaCoverArt] Could not observe settings: ${err}`,
         );
       }
-      this._bindExistingCards();
+      this._onCardsChanged();
+    }
 
+    _onCardsChanged() {
+      if (this._destroyed) return;
+      this._hookController();
+      this._pruneCards();
+      // Cards Zen added before the hook existed are matched to a tab here.
+      this._bindExistingCards();
+    }
+
+    _hookController() {
+      if (this.originalActivateMediaControls) return;
+      const manager = window.gZenMediaController;
+      if (typeof manager?.activateMediaControls !== "function") return;
+      const original = manager.activateMediaControls;
+      this.originalActivateMediaControls = original;
+      this.patchedActivateMediaControls = (controller, browser) => {
+        // Another mod may have wrapped this patch; stay inert after destroy().
+        if (this._destroyed) return original.call(manager, controller, browser);
+        const existingCards = new Set(this._getCards());
+        const result = original.call(manager, controller, browser);
+        const newCard = this._getCards().find(
+          (card) =>
+            !existingCards.has(card) && !card.hasAttribute("media-sharing"),
+        );
+        if (newCard) this._bindCard(newCard, controller, browser);
+        return result;
+      };
+      manager.activateMediaControls = this.patchedActivateMediaControls;
       Nebula.logger.log("✅ [MediaCoverArt] Hooked into MediaPlayer.");
     }
 
@@ -1075,11 +1121,21 @@
     }
 
     _bindExistingCards() {
+      const unbound = this._getCards().filter(
+        (card) =>
+          !card.hasAttribute("media-sharing") &&
+          !this.cardControllers.has(card),
+      );
+      if (!unbound.length) return;
+      const bound = new Set(
+        [...this.cardControllers.values()].map((entry) => entry.controller),
+      );
       const candidates = [];
       for (const browser of window.gBrowser?.browsers || []) {
         try {
           const controller = browser.browsingContext?.mediaController;
           if (typeof controller?.getMetadata !== "function") continue;
+          if (bound.has(controller)) continue;
           let title = null;
           try {
             title = controller.getMetadata()?.title;
@@ -1092,20 +1148,25 @@
         }
       }
 
-      for (const card of this._getCards()) {
-        if (card.hasAttribute("media-sharing")) continue;
+      for (const card of unbound) {
         const title = card.querySelector(".zen-media-title")?.textContent;
         let index = candidates.findIndex(
           (candidate) => candidate.title && candidate.title === title,
         );
         if (index < 0) {
-          const activeCandidates = candidates.filter(
+          // A controller whose known title differs belongs to another card,
+          // such as a second card showing the same title.
+          const open = candidates.filter(
+            (candidate) =>
+              !candidate.title || !title || candidate.title === title,
+          );
+          const activeCandidates = open.filter(
             ({ controller }) => controller.isActive,
           );
           if (activeCandidates.length === 1) {
             index = candidates.indexOf(activeCandidates[0]);
-          } else if (candidates.length === 1) {
-            index = 0;
+          } else if (open.length === 1) {
+            index = candidates.indexOf(open[0]);
           }
         }
         if (index >= 0) {
@@ -1153,7 +1214,7 @@
               ? url.searchParams.get("v")
               : url.pathname.match(/^\/(?:shorts|live)\/([^/]+)/)?.[1];
         } else if (hostname === "youtu.be") {
-          videoId = url.pathname.slice(1);
+          videoId = url.pathname.split("/")[1];
         }
         if (/^[a-zA-Z0-9_-]{11}$/.test(videoId || "")) {
           return `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
@@ -1226,10 +1287,6 @@
 
     destroy() {
       this._destroyed = true;
-      if (this._controllerWaitTimer) {
-        clearTimeout(this._controllerWaitTimer);
-        this._controllerWaitTimer = null;
-      }
 
       if (
         window.gZenMediaController?.activateMediaControls ===
@@ -1270,21 +1327,18 @@
     constructor() {
       this.root = document.documentElement;
       this.STAGGER_DELAY = 15;
+      this.MENU_STAGGER_DELAY = 50;
       this.MAX_DELAY = 200;
+      // Descendant forms (".panel-subview .subviewbutton", "vbox.panel-subview-body > *")
+      // matched a subset of these and were dropped.
       this.MENU_ITEM_SELECTORS = [
         "menuitem",
         "menuseparator",
         ".subviewbutton",
         ".panel-menuitem",
         ".panel-list-item",
-        ".PanelUI-subView .subviewbutton",
         ".panel-subview-body > *",
-        ".panel-subview .subviewbutton",
         'toolbarbutton[class*="subviewbutton"]',
-        ".cui-widget-panel .subviewbutton",
-        "vbox.panel-subview-body > *",
-        ".panel-subview-body > toolbarbutton",
-        ".panel-subview-body > .subviewbutton",
       ];
 
       this.observers = new Map();
@@ -1387,16 +1441,32 @@
 
     animateMenuItems(popup) {
       if (!popup) return;
-      const items = this.getMenuItems(popup);
       // Batch DOM updates for animation
       window.requestAnimationFrame(() => {
-        if (!popup.isConnected) return;
-        items.forEach((item, index) => this.animateItem(item, index));
+        // stop() may have run since popupshowing. It has already cleaned up,
+        // and a late class would keep animating with animations turned off.
+        if (!this._listening || !popup.isConnected) return;
+        let items = this.getMenuItems(popup);
+        let step = this.STAGGER_DELAY;
+        if (popup.localName === "menupopup") {
+          // Collected here rather than at popupshowing: the context menu
+          // hides most of its ~110 items in its own popupshowing handler,
+          // and some are hidden by CSS only. Counting those spread the
+          // stagger so thin it disappeared.
+          items = items.filter((item) => item.checkVisibility?.() ?? true);
+          // Rows start 50ms apart like the URL bar results, compressed so
+          // a long menu's last row still starts within MAX_DELAY.
+          step = Math.min(
+            this.MENU_STAGGER_DELAY,
+            this.MAX_DELAY / Math.max(1, items.length - 1),
+          );
+        }
+        items.forEach((item, index) => this.animateItem(item, index, step));
       });
     }
 
-    animateItem(item, index) {
-      const delay = Math.min(index * this.STAGGER_DELAY, this.MAX_DELAY);
+    animateItem(item, index, step = this.STAGGER_DELAY) {
+      const delay = Math.min(Math.round(index * step), this.MAX_DELAY);
       item.style.animationDelay = `${delay}ms`;
       item.classList.add("nebula-menu-anim");
     }
@@ -1430,7 +1500,6 @@
             ? popup.matches && popup.matches(selector)
             : popup.localName === selector,
         ) ||
-        popup.classList.contains("panel-subview") ||
         popup.classList.contains("PanelUI-subView") ||
         popup.querySelector(".panel-subview-body")
       );
@@ -1799,6 +1868,205 @@
     }
   }
 
+  // ========== NebulaColorPickerModule ==========
+  /**
+   * Sine only offers text fields, so this adds a native color swatch beside
+   * each of Nebula's color fields in its Mods settings dialog. Settings is a
+   * parent-process page, so its document is reachable from the window that
+   * hosts its tab. The text field stays the source of truth: the swatch
+   * writes it and Sine's own change handler saves it.
+   */
+  class NebulaColorPickerModule {
+    static FIELD = /^var-nebula-(?:glow-color-\d|.+-(?:light|dark))$/;
+    static XHTML = "http://www.w3.org/1999/xhtml";
+    static PAGE = /^about:(?:preferences|settings)\b/;
+    static CLAIM = "__nebulaColorPickerOwner";
+
+    constructor() {
+      this._docs = new Map();
+      this._services = null;
+    }
+
+    init() {
+      try {
+        this._services =
+          globalThis.Services ||
+          ChromeUtils.importESModule("resource://gre/modules/Services.sys.mjs")
+            .Services;
+        this._services.obs.addObserver(this, "document-element-inserted");
+      } catch (err) {
+        Nebula.logger.warn(`⚠️ [ColorPicker] Could not watch Settings: ${err}`);
+        return;
+      }
+      // Settings tabs and windows that were open before this script ran.
+      for (const browser of window.gBrowser?.browsers || []) {
+        try {
+          const doc = browser.contentDocument;
+          if (doc) this._watch(doc);
+        } catch {}
+      }
+      try {
+        const windows = this._services.wm.getEnumerator(null);
+        while (windows.hasMoreElements()) {
+          try {
+            // Zen's Settings window hosts the page in a <browser>.
+            const doc = windows.getNext().document;
+            this._watch(doc);
+            for (const browser of doc.querySelectorAll("browser")) {
+              try {
+                if (browser.contentDocument)
+                  this._watch(browser.contentDocument);
+              } catch {}
+            }
+          } catch {}
+        }
+      } catch {}
+    }
+
+    observe(doc) {
+      this._watch(doc);
+    }
+
+    _watch(doc) {
+      if (
+        this._docs.has(doc) ||
+        !NebulaColorPickerModule.PAGE.test(doc?.documentURI || "")
+      )
+        return;
+      const page = doc.defaultView;
+      if (!page) return;
+      // Each browser window runs this script, so exactly one must handle the
+      // page. A Settings tab belongs to the browser window hosting it. Zen
+      // 1.25+ opens Settings in its own window, which the first browser
+      // window to see it claims.
+      try {
+        const host = page.docShell?.chromeEventHandler;
+        const owner = host?.localName === "browser" ? host.ownerGlobal : null;
+        if (owner?.gBrowser) {
+          if (owner !== window) return;
+        } else {
+          const claim = NebulaColorPickerModule.CLAIM;
+          if (page[claim] && page[claim] !== window && !page[claim].closed)
+            return;
+          page[claim] = window;
+        }
+      } catch {
+        return;
+      }
+      let queued = false;
+      const observer = new doc.defaultView.MutationObserver(() => {
+        if (queued) return;
+        queued = true;
+        doc.defaultView.requestAnimationFrame(() => {
+          queued = false;
+          this._decorate(doc);
+        });
+      });
+      observer.observe(doc, { childList: true, subtree: true });
+      this._docs.set(doc, observer);
+      doc.defaultView.addEventListener(
+        "unload",
+        () => {
+          observer.disconnect();
+          this._docs.delete(doc);
+        },
+        { once: true },
+      );
+    }
+
+    _decorate(doc) {
+      for (const row of doc.querySelectorAll(
+        '.sineItemPreferenceDialogContent hbox[id^="var-nebula-"]',
+      )) {
+        if (!NebulaColorPickerModule.FIELD.test(row.id)) continue;
+        const text = row.querySelector('input[type="text"]');
+        if (!text || row.querySelector(".nebula-color-picker")) continue;
+        const picker = doc.createElementNS(
+          NebulaColorPickerModule.XHTML,
+          "input",
+        );
+        picker.type = "color";
+        picker.className = "nebula-color-picker";
+        picker.title = "Pick a color";
+        const sync = () => {
+          const color = this.parseColor(doc, text.value);
+          if (color) picker.value = color.hex;
+        };
+        sync();
+        text.addEventListener("change", sync);
+        picker.addEventListener("input", () => {
+          // A color input has no alpha; keep the field's existing alpha.
+          const alpha = this.parseColor(doc, text.value)?.alpha ?? 1;
+          text.value = this.formatColor(picker.value, alpha);
+          text.style.borderColor = text.value;
+        });
+        // Commit once the picker closes, so Sine saves and rebuilds once.
+        picker.addEventListener("change", () =>
+          text.dispatchEvent(new doc.defaultView.Event("change")),
+        );
+        text.before(picker);
+      }
+    }
+
+    /** Any CSS color to { hex, alpha }, using the canvas color parser. */
+    parseColor(doc, value) {
+      this._ctx ??= doc
+        .createElementNS(NebulaColorPickerModule.XHTML, "canvas")
+        .getContext("2d");
+      const ctx = this._ctx;
+      ctx.fillStyle = "#000000";
+      ctx.fillStyle = value.trim();
+      const parsed = ctx.fillStyle;
+      if (parsed === "#000000" && !/^(?:#0{3,8}|black)$/i.test(value.trim())) {
+        // Unparseable values leave fillStyle alone, unless they were black.
+        ctx.fillStyle = "#ffffff";
+        ctx.fillStyle = value.trim();
+        if (ctx.fillStyle === "#ffffff") return null;
+      }
+      return this.splitColor(ctx.fillStyle);
+    }
+
+    /** Canvas serialises colors as #rrggbb or rgba(r, g, b, a). */
+    splitColor(serialised) {
+      if (/^#[0-9a-f]{6}$/i.test(serialised))
+        return { hex: serialised.toLowerCase(), alpha: 1 };
+      const m = /^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)$/.exec(
+        serialised,
+      );
+      if (!m) return null;
+      const hex = `#${m
+        .slice(1, 4)
+        .map((n) => Number(n).toString(16).padStart(2, "0"))
+        .join("")}`;
+      return { hex, alpha: m[4] === undefined ? 1 : Number(m[4]) };
+    }
+
+    formatColor(hex, alpha) {
+      if (alpha >= 1) return hex;
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+      return `rgba(${r}, ${g}, ${b}, ${Number(alpha.toFixed(3))})`;
+    }
+
+    destroy() {
+      try {
+        this._services?.obs.removeObserver(this, "document-element-inserted");
+      } catch {}
+      for (const [doc, observer] of this._docs) {
+        observer.disconnect();
+        try {
+          const page = doc.defaultView;
+          if (page?.[NebulaColorPickerModule.CLAIM] === window)
+            delete page[NebulaColorPickerModule.CLAIM];
+        } catch {}
+        try {
+          for (const picker of doc.querySelectorAll(".nebula-color-picker"))
+            picker.remove();
+        } catch {}
+      }
+      this._docs.clear();
+    }
+  }
+
   // Register Nebula Modules
   Nebula.register(NebulaPolyfillModule);
   Nebula.register(NebulaGradientSliderModule);
@@ -1807,6 +2075,7 @@
   Nebula.register(NebulaCtrlTabDualBackgroundModule);
   Nebula.register(NebulaSearchSuggestionsModule);
   Nebula.register(NebulaPopupBlurModule);
+  Nebula.register(NebulaColorPickerModule);
 
   // Start the core
   Nebula.init();

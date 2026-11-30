@@ -9,7 +9,7 @@ This folder (`D:\Work\Zen-Nebula`) is a **local copy of the project kept for git
 The live copy, used to preview the theme in Zen, is:
 
 ```
-C:\Users\Tatsuya\AppData\Roaming\zen\Profiles\851uy87e.Default (release)\chrome\sine-mods\Nebula
+C:\Users\Tatsuya\AppData\Roaming\zen\Profiles\x561019n.Default (release)\chrome\sine-mods\Nebula
 ```
 
 Rules:
@@ -22,7 +22,7 @@ Rules:
 
 ## What this project is
 
-**Nebula Nova** (v4.0.0, by ItsTatsuya) is a glass-style theme for [Zen Browser](https://zen-browser.app/), forked from [JustADumbPrsn/Zen-Nebula](https://github.com/JustADumbPrsn/Zen-Nebula). The repository is [ItsTatsuya/Nebula-Nova](https://github.com/ItsTatsuya/Nebula-Nova) (renamed from Zen-Nebula; GitHub still lists it as a fork). It is installed and configured through the [Sine](https://github.com/CosmoCreeper/Sine) mod manager. The Sine mod ID and on-disk folder remain `Nebula` so existing installs and saved preferences keep working. Do not rename them.
+**Nebula Nova** (v4.1.0, by ItsTatsuya) is a glass-style theme for [Zen Browser](https://zen-browser.app/), forked from [JustADumbPrsn/Zen-Nebula](https://github.com/JustADumbPrsn/Zen-Nebula). The repository is [ItsTatsuya/Nebula-Nova](https://github.com/ItsTatsuya/Nebula-Nova) (renamed from Zen-Nebula; GitHub still lists it as a fork). It is installed and configured through the [Sine](https://github.com/CosmoCreeper/Sine) mod manager. The Sine mod ID and on-disk folder remain `Nebula` so existing installs and saved preferences keep working. Do not rename them.
 
 ## Layout
 
@@ -52,17 +52,19 @@ Rules:
 
 ## Commands
 
-Package manager is Bun (`bun.lock`).
+Package manager is npm (`package-lock.json`).
 
 ```
-bun install              # install dev dependencies (also sets up husky)
-bun run check:config     # audit preferences vs. code and docs
-bun run lint             # prettier --check + stylelint
-bun run lint:fix         # prettier --write + stylelint --fix
+npm install              # install dev dependencies (also sets up husky)
+npm run check:config     # audit preferences vs. code and docs
+npm run lint             # prettier --check + stylelint
+npm run lint:fix         # prettier --write + stylelint --fix
 ```
 
-The pre-commit hook runs `bun lint`. Run `check:config` and `lint` before committing.
+The pre-commit hook runs `npm run lint` and `npm run check:config`. Run `check:config` and `lint` before committing.
 
 ## Verification
+
+Sine runs `js/nebula.uc.js` only for mods installed from its store, or when `sine.allow-unsafe-js` is true. This fork is installed from GitHub, so without that pref every script feature (media artwork, favicon glow, color swatches, font bridge) silently does nothing. Sine loads mod scripts into each new browser window, so opening a new window picks up script edits without restarting Zen.
 
 Linting and the config audit cannot confirm visual results. GPU blur, native widget appearance, and animations need a live check in Zen using the live folder above.

@@ -1,6 +1,6 @@
 {
   "name": "nebula-nova",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "author": "ItsTatsuya",
   "description": "A glass-inspired theme for Zen Browser with customizable blur, animation, and media artwork.",
   "homepage": "https://github.com/ItsTatsuya/Nebula-Nova",
@@ -11,8 +11,11 @@
   "private": true,
   "scripts": {
     "check:config": "node scripts/check-config.mjs",
-    "lint": "bun lint:pretty && stylelint '**/*.css'",
-    "lint:fix": "bun pretty && stylelint '**/*.css' --fix",
+    "check:invariants": "node scripts/check-invariants.mjs",
+    "check:properties": "node scripts/check-properties.mjs",
+    "test": "node scripts/check-config.mjs && node scripts/check-invariants.mjs && node scripts/check-properties.mjs",
+    "lint": "npm run lint:pretty && stylelint \"**/*.css\"",
+    "lint:fix": "npm run pretty && stylelint \"**/*.css\" --fix",
     "lint:pretty": "prettier . --check",
     "pretty": "prettier . --write",
     "prepare": "husky"

@@ -205,6 +205,15 @@ browser[transparent="true"] {
   backface-visibility: hidden;
 }
 
+/* Context and other menus enter like the URL bar results: each row fades in
+ * and settles from 95% scale (url-links-appear in urlbar.css), one after
+ * another. The core script spaces the rows 50ms apart, as the URL bar does,
+ * and squeezes long menus so the last row starts within 200ms. Panels keep
+ * the shorter slide above. */
+menupopup > .nebula-menu-anim {
+  animation: url-links-appear 0.5s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
 /* ------------------ Ctrl Tab Styling ------------------- */
 
 #nebula-ctrltab-background-below {

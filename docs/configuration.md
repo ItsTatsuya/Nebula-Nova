@@ -1,17 +1,17 @@
 # Nebula Nova configuration
 
-Nebula Nova 4.0.0 is maintained by ItsTatsuya.
+Nebula Nova 4.1.0 is maintained by ItsTatsuya.
 
 `preferences.json` is the source for labels, types, defaults and choices. The core script reads that same file at startup. `nebula/config.css` defines the visual tokens and fallback values for CSS-only use. Keep preference keys stable so installed users retain their choices.
 
 ## Standard
 
-- Group settings by what they change, and keep every color in the Colors section: Appearance, Tabs and sidebar, Toolbar, and Motion and media. Put an emoji on each group and subsection heading for easy scanning.
+- Group settings by what they change, and keep every color in the Colors section (the exception is the custom glow gradient, which sits under **Glow on hover** and shows only with **Custom**): Appearance, Tabs and sidebar, Toolbar, and Motion and media. Put an emoji on each group and subsection heading for easy scanning.
 - Order light/dark pairs light first and keep them adjacent. Hide controls that depend on another setting with a `-moz-pref()` rule in `nebula/content/mods-page.css` (the preset font, the custom font name, the artwork style, and the color rows behind **Customize colors**). Sine `conditions` are not used: Sine evaluates them before the row is in the dialog, so the row shows on first open. Hide OS-specific controls with `disabledOn`. Use small `text` notes only where a label cannot carry the caveat.
 - Use one separator per related set of controls, sentence-style labels, explicit defaults and `12px 0` control margins.
 - Dropdown values remain stable; numeric choices appear in numeric order.
-- Use paired light/dark colors, CSS lengths for sizes, and percentages for saturation/grayscale.
-- Add a consumer and update the audit whenever adding an option. Run `bun run check:config` and `bun run lint`.
+- Use paired light/dark colors (the custom glow is one gradient for both schemes, like Rainbow), CSS lengths for sizes, and percentages for saturation/grayscale.
+- Add a consumer and update the audit whenever adding an option. Run `npm run check:config` and `npm run lint`.
 - Settings corners follow [concentric radius geometry](https://interactively.info/article/perfect-nested-rounded-corners): keep the configured radius on cards, and add the section's `16px` padding plus `1px` border to its outer radius. Subtract the marketplace grid's extra `2px` inset from its card radius. Native joined rows subtract their border width; previews subtract their actual inset, clamped at zero. Independent controls, dialogs and surfaces with unequal or wide insets keep their own radius. Preserve native pane widths and spacing.
 - Browser chrome corners use the scale in `nebula/config.css`. Surfaces such as tabs, cards, the URL bar, panels and the media player use `--nebula-border-radius`. Controls nested in a surface use `--nebula-radius-inner` (radius minus `4px`, at least `4px`). Containers that pad surfaces by `2px`, such as folders and split-view groups, use `--nebula-radius-outer`. Tiny badges use `--nebula-radius-small`. Do not write local offsets such as `calc(var(--nebula-border-radius) - 3px)`. The same file maps Firefox and Zen radius tokens onto this scale and sets `--zen-squircle-value: 1`, so native widgets follow the setting with round corners.
 
@@ -24,15 +24,18 @@ Nebula Nova 4.0.0 is maintained by ItsTatsuya.
 - Pinned extension styling requires placing extensions beside the address bar as described in the README.
 - Media artwork requires an active media session exposing artwork; the artwork style takes effect when media backgrounds are enabled.
 - Bookmarks visibility options operate when the bookmarks toolbar is enabled in Zen. Compact mode with its toolbar hidden retains Zen’s native behavior to avoid competing hover panels.
+- Features that use `js/nebula.uc.js` (media artwork, the icon-color glow, the custom font bridge, popup blur, color swatches, search-suggestion toggle) need Sine to run the script. Sine runs scripts only for mods from its store, or when `sine.allow-unsafe-js` is on. A note at the top of the settings appears while it is off.
 - Reduced-motion mode takes precedence over animation options.
+- Nebula's color fields get a native color swatch in the Mods settings dialog, added by the core script. The swatch keeps the field's alpha, since color inputs have none. The text field stays editable and is what Sine saves.
 - Reduced transparency (Windows turns it on with Energy Saver) and Zen's software-rendering fallback replace the glass with opaque surfaces, since blur is either unwanted or cannot sample the page.
 
 ## Preference audit
 
-All 51 fields have explicit typed defaults and consumers. The automated audit checks that each field has a code consumer outside comments and a row in this table, dropdown variants, metadata, saved-value preservation, runtime defaults and CSS variable registration. GPU blur and native widget appearance still require a live Zen visual check.
+All 56 fields have explicit typed defaults and consumers. The automated audit checks that each field has a code consumer outside comments and a row in this table, dropdown variants, metadata, saved-value preservation, runtime defaults and CSS variable registration. GPU blur and native widget appearance still require a live Zen visual check.
 
 | Group            | Preference                                         | Default                        | Consumer                                                                                             |
 | ---------------- | -------------------------------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| Appearance       | `nebula-glass-preset`                              | `2`                            | `nebula/config.css`, `js/nebula.uc.js`, `nebula/content/mods-page.css`                               |
 | Appearance       | `var-nebula-glass-blur`                            | `"32px"`                       | `nebula/config.css`, `js/nebula.uc.js`                                                               |
 | Appearance       | `var-nebula-glass-saturation`                      | `"140%"`                       | `nebula/config.css`, `js/nebula.uc.js`                                                               |
 | Appearance       | `nebula-blur-popups`                               | `true`                         | `js/nebula.uc.js` (sets `widget.windows.mica.popups`, read by `general-ui.css`)                      |
@@ -61,6 +64,10 @@ All 51 fields have explicit typed defaults and consumers. The automated audit ch
 | Appearance       | `var-nebula-tabs-minimum-light`                    | `"rgba(255, 255, 255, 0.1)"`   | `nebula/config.css`, `js/nebula.uc.js`                                                               |
 | Appearance       | `var-nebula-tabs-minimum-dark`                     | `"rgba(0, 0, 0, 0.2)"`         | `nebula/config.css`, `js/nebula.uc.js`                                                               |
 | Tabs and sidebar | `nebula-glow-gradient`                             | `1`                            | `nebula/modules/pinned-extensions.css`, `nebula/modules/tab-styles.css`, `nebula/modules/urlbar.css` |
+| Tabs and sidebar | `var-nebula-glow-color-1`                          | `"#ff8a00"`                    | `nebula/config.css`, `js/nebula.uc.js`                                                               |
+| Tabs and sidebar | `var-nebula-glow-color-2`                          | `"#e52e71"`                    | `nebula/config.css`, `js/nebula.uc.js`                                                               |
+| Tabs and sidebar | `var-nebula-glow-color-3`                          | `"#00c9ff"`                    | `nebula/config.css`, `js/nebula.uc.js`                                                               |
+| Tabs and sidebar | `nebula-hover-glow-still`                          | `false`                        | `nebula/modules/tab-styles.css`, `nebula/modules/urlbar.css`, `nebula/modules/pinned-extensions.css` |
 | Tabs and sidebar | `nebula-active-tab-glow`                           | `0`                            | `nebula/modules/tab-styles.css`, `js/nebula.uc.js`                                                   |
 | Tabs and sidebar | `nebula-pinned-tabs-bg`                            | `false`                        | `nebula/modules/tab-folders.css`, `nebula/modules/tab-styles.css`                                    |
 | Tabs and sidebar | `nebula-disable-container-styling`                 | `false`                        | `nebula/modules/tab-styles.css`                                                                      |
@@ -76,7 +83,7 @@ All 51 fields have explicit typed defaults and consumers. The automated audit ch
 | Toolbar          | `nebula-hide-search-suggestions`                   | `false`                        | `js/nebula.uc.js`                                                                                    |
 | Toolbar          | `nebula-turn-off-zen-menu-icon`                    | `false`                        | `nebula/modules/topbar-buttons.css`                                                                  |
 | Toolbar          | `nebula-pinned-extensions-mod`                     | `false`                        | `nebula/modules/pinned-extensions.css`                                                               |
-| Toolbar          | `nebula-bookmarks-autohide`                        | `0`                            | `nebula/modules/sidebar.css`                                                                         |
+| Toolbar          | `nebula-bookmarks-autohide`                        | `0`                            | `nebula/modules/sidebar.css` (ignored with Single toolbar)                                           |
 | Motion and media | `nebula-tab-switch-animation`                      | `1`                            | `nebula/modules/tab-animations.css`                                                                  |
 | Motion and media | `nebula-tab-loading-animation`                     | `1`                            | `nebula/modules/tab-animations.css`                                                                  |
 | Motion and media | `nebula-urlbar-animation`                          | `1`                            | `nebula/modules/urlbar.css`                                                                          |
@@ -87,7 +94,7 @@ All 51 fields have explicit typed defaults and consumers. The automated audit ch
 
 ## Advanced `about:config` options
 
-These options have no Sine control. Set them as booleans in `about:config`; they are not part of the preference audit above. `nebula/modules/better-pip.css` reads the Picture-in-Picture options and `nebula/content/better-pdf.css` reads the PDF viewer options, which keep the names of the Natsumi PDF styles they came from. `bun run check:config` fails if CSS reads a `nebula` preference that is in neither table.
+These options have no Sine control. Set them as booleans in `about:config`; they are not part of the preference audit above. `nebula/modules/better-pip.css` reads the Picture-in-Picture options and `nebula/content/better-pdf.css` reads the PDF viewer options, which keep the names of the Natsumi PDF styles they came from. `npm run check:config` fails if CSS reads a `nebula` preference that is in neither table.
 
 | Preference                              | Effect                                                                             |
 | --------------------------------------- | ---------------------------------------------------------------------------------- |

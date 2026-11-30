@@ -114,11 +114,10 @@
       transition: opacity 0.2s ease !important;
     }
 
+    /* background-color is animated off the main thread; box-shadow and
+     * border transitions repainted the tab list on every hover frame. */
     .tab-background {
-      transition:
-        background 0.3s ease,
-        box-shadow 0.3s ease,
-        border 0.3s ease !important;
+      transition: background-color 0.3s ease !important;
       overflow: hidden !important;
       position: relative !important;
 
