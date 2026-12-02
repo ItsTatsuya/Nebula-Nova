@@ -34,7 +34,10 @@
     scale: 1 !important;
   }
 
-  :root:is(#main-window, *) #browser:has(#urlbar[open]) .browserStack {
+  :root:is(#main-window, *)
+    #browser:has(#urlbar[open])
+    .browserSidebarContainer:is(.deck-selected, [zen-split="true"])
+    .browserStack {
     filter: none !important;
     opacity: 1 !important;
     scale: 1 !important;

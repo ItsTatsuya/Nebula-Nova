@@ -176,7 +176,9 @@
     opacity 0.3s cubic-bezier(0.175, 0.385, 0.12, 1) !important;
 }
 
-#browser:has(#urlbar[open]) .browserStack {
+#browser:has(#urlbar[open])
+  .browserSidebarContainer:is(.deck-selected, [zen-split="true"])
+  .browserStack {
   scale: 1.04 !important;
   opacity: 1 !important;
 }
@@ -193,14 +195,18 @@
     transition: opacity 0.3s cubic-bezier(0.175, 0.385, 0.12, 1);
   }
 
-  #browser:has(#urlbar[open]) .browserStack::after {
+  #browser:has(#urlbar[open])
+    .browserSidebarContainer:is(.deck-selected, [zen-split="true"])
+    .browserStack::after {
     opacity: 0.45;
   }
 }
 
 /* Style 4 - Blur (the pre-4.0 default) */
 @media (-moz-pref("nebula-urlbar-animation", 4)) {
-  #browser:has(#urlbar[open]) .browserStack {
+  #browser:has(#urlbar[open])
+    .browserSidebarContainer:is(.deck-selected, [zen-split="true"])
+    .browserStack {
     scale: 1.075 !important;
     filter: brightness(70%) blur(16px) saturate(140%) !important;
   }
@@ -215,7 +221,9 @@
       opacity 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
   }
 
-  #browser:has(#urlbar[open]) .browserStack {
+  #browser:has(#urlbar[open])
+    .browserSidebarContainer:is(.deck-selected, [zen-split="true"])
+    .browserStack {
     scale: 0.95 !important;
     filter: brightness(60%) blur(4px) !important;
     opacity: 1 !important;
@@ -231,7 +239,9 @@
       opacity 0.3s cubic-bezier(0.175, 0.385, 0.12, 1) !important;
   }
 
-  #browser:has(#urlbar[open]) .browserStack {
+  #browser:has(#urlbar[open])
+    .browserSidebarContainer:is(.deck-selected, [zen-split="true"])
+    .browserStack {
     filter: saturate(0%) brightness(20%) !important;
     opacity: 0.85 !important;
     scale: 1.05 !important;
@@ -261,7 +271,9 @@
     transform: none !important;
   }
 
-  #browser:has(#urlbar[open]) .browserStack {
+  #browser:has(#urlbar[open])
+    .browserSidebarContainer:is(.deck-selected, [zen-split="true"])
+    .browserStack {
     filter: none !important;
     opacity: 1 !important;
     scale: 1 !important;
