@@ -172,7 +172,6 @@
 
       this.updateFaviconColor = this.updateFaviconColor.bind(this);
       this.updateLoadingState = this.updateLoadingState.bind(this);
-      this.updateParentPage = this.updateParentPage.bind(this);
       this._configSyncTimer = null;
     }
 
@@ -270,31 +269,7 @@
       );
       this.updateLoadingState();
 
-      // Settings and other parent-process about: pages are see-through with
-      // transparent browsing, so the compact sidebar puts a solid floor under
-      // its glass while one is selected. A tab changes process when it
-      // navigates between such a page and the web.
-      gBrowser.tabContainer.addEventListener(
-        "TabSelect",
-        this.updateParentPage,
-      );
-      gBrowser.tabContainer.addEventListener(
-        "TabRemotenessChange",
-        this.updateParentPage,
-      );
-      this.updateParentPage();
-
       Nebula.logger.log("✅ [Polyfill] Detection active.");
-    }
-
-    /** Marks the root while the selected tab shows a parent-process page. */
-    updateParentPage() {
-      if (this._destroyed || !window.gBrowser) return;
-      const browser = gBrowser.selectedBrowser;
-      this.root.toggleAttribute(
-        "nebula-parent-page",
-        !!browser && !browser.isRemoteBrowser,
-      );
     }
 
     /** Mirrors the selected tab's busy state for the tab loading animation. */
@@ -886,17 +861,8 @@
           "TabAttrModified",
           this.updateLoadingState,
         );
-        gBrowser.tabContainer.removeEventListener(
-          "TabSelect",
-          this.updateParentPage,
-        );
-        gBrowser.tabContainer.removeEventListener(
-          "TabRemotenessChange",
-          this.updateParentPage,
-        );
       }
       this.root.removeAttribute("nebula-page-loading");
-      this.root.removeAttribute("nebula-parent-page");
 
       this.root.removeAttribute("nebula-single-toolbar");
       this.root.removeAttribute("nebula-multi-toolbar");

@@ -38,16 +38,14 @@
   border-radius: var(--nebula-border-radius) !important;
 }
 
-/* With transparent browsing on, Settings and the other about: pages that run
- * in the parent process are see-through, so the sharp page text would show
- * through the compact sidebar's glass. While such a page is the selected tab
- * (the core script marks it), a layer under the glass fills the see-through
- * pixels with a solid floor, so the sidebar is dark the whole time, sliding
- * or settled. Every other page keeps plain glass. */
+/* With transparent browsing on, Settings, the other parent-process about:
+ * pages, and sites made see-through by Zen Internet or Transparent Zen would
+ * show sharp page text through the compact sidebar's glass. A layer under the
+ * glass fills only the see-through pixels with a solid floor, so the sidebar
+ * stays dark there, sliding or settled. Over opaque pages the floor is
+ * hidden and the glass looks unchanged. */
 @media (-moz-pref("browser.tabs.allow_transparent_browser")) {
-  :root[zen-compact-mode="true"][nebula-parent-page]:not(
-      [inDOMFullscreen="true"]
-    )
+  :root[zen-compact-mode="true"]:not([inDOMFullscreen="true"])
     #titlebar::before {
     content: "";
     position: absolute;
@@ -58,7 +56,7 @@
     backdrop-filter: url("../filters/glass-floor.svg#dark");
   }
 
-  :root[zen-compact-mode="true"][nebula-parent-page][zen-should-be-dark-mode="false"]:not(
+  :root[zen-compact-mode="true"][zen-should-be-dark-mode="false"]:not(
       [inDOMFullscreen="true"]
     )
     #titlebar::before {
