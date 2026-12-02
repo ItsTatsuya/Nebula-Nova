@@ -455,14 +455,6 @@ findbar .findbar-find-next {
   margin-right: 4px !important;
 }
 
-findbar .findbar-close {
-  width: 18px !important;
-  height: 18px !important;
-  padding: 2px !important;
-  font-size: 10px !important;
-  margin-left: auto !important;
-}
-
 findbar toolbarbutton:hover {
   background: light-dark(rgb(255 255 255 / 60%), rgb(0 0 0 / 60%)) !important;
   transform: scale(1.05) !important;

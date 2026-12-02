@@ -77,10 +77,6 @@
       }
     },
 
-    getModule(name) {
-      return this._modules.find((m) => m._name === name);
-    },
-
     init() {
       this.logger.log("⏳ Initializing core...");
       this._initialized = true;

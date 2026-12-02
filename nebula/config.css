@@ -125,11 +125,6 @@
   }
 }
 
-:root[zen-no-acrylic="true"] {
-  --nebula-glass: none !important;
-  --nebula-color-glass: light-dark(rgb(242 242 242), rgb(28 28 28)) !important;
-}
-
 /* Route Firefox and Zen radius tokens through the Nebula scale so native
  * widgets (menus, panels, toolbar buttons, folders, the media player) follow
  * the UI corner radius setting. Elements that redefine a token locally are

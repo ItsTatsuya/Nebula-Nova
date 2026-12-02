@@ -148,8 +148,7 @@
     appearance: none !important;
   }
 
-  table,
-  .action-box {
+  table {
     background-color: var(--nebula-settings-card-surface) !important;
     border-radius: var(--nebula-settings-radius) !important;
   }
