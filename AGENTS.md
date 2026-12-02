@@ -59,7 +59,10 @@ npm install              # install dev dependencies (also sets up husky)
 npm run check:config     # audit preferences vs. code and docs
 npm run lint             # prettier --check + stylelint
 npm run lint:fix         # prettier --write + stylelint --fix
+npm run check:dead       # selectors that can never match the installed Zen builds
 ```
+
+`check:dead` reads Zen's `omni.ja` from each local install, so it is not part of the pre-commit hook. Run it after every Zen update; pass `--zen <install dir>` or `--sine <dir>` when the defaults do not find them.
 
 The pre-commit hook runs `npm run lint` and `npm run check:config`. Run `check:config` and `lint` before committing.
 

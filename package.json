@@ -18,7 +18,8 @@
     "lint:fix": "npm run pretty && stylelint \"**/*.css\" --fix",
     "lint:pretty": "prettier . --check",
     "pretty": "prettier . --write",
-    "prepare": "husky"
+    "prepare": "husky",
+    "check:dead": "node scripts/check-dead.mjs"
   },
   "devDependencies": {
     "husky": "^9.1.7",
