@@ -2,6 +2,20 @@
 
 All notable changes to Nebula Nova are listed here.
 
+## 4.1.1
+
+Tested on Zen 1.25 and Zen Twilight 1.26, with and without Zen Internet.
+
+- Fixed: with transparent browsing on, sites made see-through by Zen Internet or Transparent Zen no longer show sharp text through the compact sidebar. 4.1.0 had limited the sidebar's dark backing to Settings and other built-in pages. Over ordinary, opaque pages the sidebar glass looks the same as before.
+- Fixed: in Zen Twilight, the compact sidebar over Settings has its dark backing again. It went missing when Sine doesn't run mod scripts (`sine.allow-unsafe-js` off); the backing is now pure CSS and no longer depends on the core script.
+- Faster scrolling. Every web page used to be forced onto its own compositing layer, a workaround for blur in Zen 1.19 that Zen 1.25 and 1.26 no longer need. Scrolling now costs Zen's GPU process about half as much CPU (187 to 98 ms per second, the same as Zen without Nebula), and GPU use drops from 6% to 2% (measured in Zen 1.25 at 144 Hz). Blur behind the sidebar, address bar and find bar looks the same.
+- Opening the address bar zooms and dims only the visible page. Before, every open tab's page animated off screen too, which made the browser redraw about 70% more often (1,014 to 594 redraws in the benchmark) and cost about 14% more main-thread CPU.
+
+### Development
+
+- Removed styles that could never apply in Zen 1.25 or 1.26 (old find bar close button, Picture-in-Picture fieldsets, a Settings box, a no-acrylic fallback, an overridden clip path and an unused transition), plus an unused function in the core script.
+- New `npm run check:dead` lists selectors that can't match anything in the installed Zen builds. It reads Zen's `omni.ja` from each local install, so run it after Zen updates; it isn't part of the pre-commit hook.
+
 ## 4.1.0
 
 - Smoother compact sidebar. The tab hover glow now slides on the GPU compositor instead of being re-rendered on the main thread every frame. It's only created on the tab under the pointer, and tab backgrounds fade just their colour. Hovering through the sidebar now uses about 27% less main-thread CPU (measured in Zen at 144 Hz).

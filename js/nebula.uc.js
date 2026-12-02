@@ -2,7 +2,7 @@
 // @name           Nebula Nova
 // @description    Central engine for Nebula Nova with all modules
 // @author         ItsTatsuya
-// @version        4.1.0
+// @version        4.1.1
 // @include        main
 // @grant          none
 // ==/UserScript==
