@@ -54,6 +54,22 @@
   margin-bottom: var(--nebula-media-player-offset) !important;
 }
 
+/* SuperPins' pinned extensions fix the tab list at the sidebar's height
+   minus 27px, so the player overflowed onto the workspace indicator. Leave
+   room for the player, its offset, and the extensions row. The script
+   measures the player; 44px is its usual height plus margin and gap. */
+@media (-moz-pref("uc.superpins.pinned-extensions")) {
+  #TabsToolbar-customization-target:has(
+      > #zen-media-controls-toolbar:not([hidden])
+    )
+    > #tabbrowser-tabs {
+    height: calc(
+      100% - 27px - var(--nebula-media-player-space, 44px) -
+        var(--nebula-media-player-offset)
+    ) !important;
+  }
+}
+
 /* Keyframes */
 @keyframes miniplayer-gradient {
   0% {

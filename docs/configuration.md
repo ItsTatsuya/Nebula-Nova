@@ -1,6 +1,6 @@
 # Nebula Nova configuration
 
-Nebula Nova 4.2.0 is maintained by ItsTatsuya.
+Nebula Nova 4.2.1 is maintained by ItsTatsuya.
 
 `preferences.json` is the source for labels, types, defaults and choices. The core script reads that same file at startup. `nebula/config.css` defines the visual tokens and fallback values for CSS-only use. Keep preference keys stable so installed users retain their choices.
 

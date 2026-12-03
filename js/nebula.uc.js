@@ -2,7 +2,7 @@
 // @name           Nebula Nova
 // @description    Central engine for Nebula Nova with all modules
 // @author         ItsTatsuya
-// @version        4.2.0
+// @version        4.2.1
 // @include        main
 // @grant          none
 // ==/UserScript==
@@ -1316,6 +1316,7 @@
       this.resizeObserver = null;
       this.mutationObserver = null;
       this.cardHeights = new Map();
+      this.toolbarHeight = 0;
       this._frame = 0;
       this._schedule = () => {
         if (!this._frame && this.toolbar)
@@ -1332,10 +1333,14 @@
       this.resizeObserver = new ResizeObserver((entries) => {
         for (const entry of entries) {
           const size = entry.borderBoxSize?.[0];
-          if (size) this.cardHeights.set(entry.target, size.blockSize);
+          if (!size) continue;
+          if (entry.target === this.toolbar)
+            this.toolbarHeight = size.blockSize;
+          else this.cardHeights.set(entry.target, size.blockSize);
         }
         this._schedule();
       });
+      this.resizeObserver.observe(this.toolbar);
       // Cards come and go, and Zen marks the new front card with attributes.
       this.mutationObserver = new MutationObserver(() => {
         this._observeCards();
@@ -1371,8 +1376,10 @@
     _sync() {
       this._frame = 0;
       const toolbar = this.toolbar;
+      if (!toolbar || toolbar.hidden) return;
+      this._syncSpace();
       // Hovering expands the card; the box must keep its collapsed height.
-      if (!toolbar || toolbar.hidden || toolbar.matches(":hover")) return;
+      if (toolbar.matches(":hover")) return;
       const front =
         window.gZenMediaController?.frontCard?.element ??
         toolbar.querySelector(
@@ -1389,6 +1396,31 @@
       toolbar.style.setProperty("--zen-media-collapsed-height", `${height}px`);
     }
 
+    /** Room the player takes in the sidebar, for layouts that fix the tab
+     * list's height (SuperPins' pinned extensions) and must leave it free. */
+    _syncSpace() {
+      if (!(this.toolbarHeight > 0)) return;
+      const style = window.getComputedStyle(this.toolbar);
+      const gap = parseFloat(
+        window.getComputedStyle(this.toolbar.parentElement).rowGap,
+      );
+      const space =
+        this.toolbarHeight +
+        (parseFloat(style.marginTop) || 0) +
+        (Number.isFinite(gap) ? gap : 0);
+      const value = `${Math.round(space * 10) / 10}px`;
+      if (
+        document.documentElement.style.getPropertyValue(
+          "--nebula-media-player-space",
+        ) !== value
+      ) {
+        document.documentElement.style.setProperty(
+          "--nebula-media-player-space",
+          value,
+        );
+      }
+    }
+
     destroy() {
       if (this._frame) window.cancelAnimationFrame(this._frame);
       this._frame = 0;
@@ -1397,6 +1429,9 @@
       this.mutationObserver?.disconnect();
       this.mutationObserver = null;
       this.toolbar?.removeEventListener("mouseleave", this._schedule);
+      document.documentElement.style.removeProperty(
+        "--nebula-media-player-space",
+      );
       this.cardHeights.clear();
       this.toolbar = null;
     }
