@@ -67,7 +67,8 @@ tab[label$=".pdf"] .tab-label-container {
 
   /* Disable ONLY the gradient overlay (before) when glow pref = 1 or 2 AND tab is selected */
   @media (-moz-pref("nebula-active-tab-glow", 1)),
-    (-moz-pref("nebula-active-tab-glow", 2)) {
+    (-moz-pref("nebula-active-tab-glow", 2)),
+    (-moz-pref("nebula-active-tab-glow", 3)) {
     .tabbrowser-tab[selected][usercontextid] .tab-background::before {
       display: none !important;
     }
@@ -231,47 +232,50 @@ html:not([zen-single-toolbar="true"], [zen-sidebar-expanded="true"])
 .tabbrowser-tab[visuallyselected]:not([multiselected]) {
   /* Exclude essentials tabs and multi selected tabs */
 
+  /* The glow color comes from the setting; one shape serves every mode. */
   @media (-moz-pref("nebula-active-tab-glow", 1)) {
-    &:not(.zen-essentials-container .tabbrowser-tab) .tab-background::after {
-      content: "";
-      position: absolute;
-      bottom: -6px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 160%;
-      height: 120%;
-      background:
-        /*linear-gradient(
-          to top,
-          rgba(0, 0, 0, 0.35),
-          transparent 20px
-        ),*/ radial-gradient(
-        ellipse at bottom center,
-        color-mix(in srgb, var(--zen-primary-color) 30%, transparent) 0%,
-        transparent 70%
-      );
-    }
+    --nebula-active-glow-color: var(--zen-primary-color);
   }
 
   @media (-moz-pref("nebula-active-tab-glow", 2)) {
-    &:not(.zen-essentials-container .tabbrowser-tab) .tab-background::after {
-      content: "";
-      position: absolute;
-      bottom: -6px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 160%;
-      height: 120%;
-      background: radial-gradient(
-        ellipse at bottom center,
-        color-mix(
-            in srgb,
-            var(--nebula-selected-favicon-color) 30%,
-            transparent
-          )
-          0%,
-        transparent 70%
-      );
+    --nebula-active-glow-color: var(--nebula-selected-favicon-color);
+  }
+
+  @media (-moz-pref("nebula-active-tab-glow", 3)) {
+    --nebula-active-glow-color: var(--nebula-active-tab-glow-color);
+  }
+
+  @media (-moz-pref("nebula-active-tab-glow", 1)),
+    (-moz-pref("nebula-active-tab-glow", 2)),
+    (-moz-pref("nebula-active-tab-glow", 3)) {
+    /* Bottom glow (the default): a radial glow rising from the bottom edge. */
+    @media not (-moz-pref("nebula-active-tab-glow-style", 1)) {
+      &:not(.zen-essentials-container .tabbrowser-tab) .tab-background::after {
+        content: "";
+        position: absolute;
+        bottom: -6px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 160%;
+        height: 120%;
+        background: radial-gradient(
+          ellipse at bottom center,
+          color-mix(in srgb, var(--nebula-active-glow-color) 30%, transparent)
+            0%,
+          transparent 70%
+        );
+      }
+    }
+
+    /* Whole tab: the selected highlight itself takes the color. */
+    @media (-moz-pref("nebula-active-tab-glow-style", 1)) {
+      &:not(.zen-essentials-container .tabbrowser-tab) .tab-background {
+        background-color: color-mix(
+          in srgb,
+          var(--nebula-active-glow-color) 30%,
+          var(--nebula-color-selected)
+        ) !important;
+      }
     }
   }
 
@@ -524,8 +528,6 @@ html[nebula-collapsed-toolbar] .tabbrowser-tab::before {
 
 @media not (-moz-pref("nebula-glow-gradient", 0)) {
   .tabbrowser-tab:hover:is(
-      [selected],
-      [visuallyselected],
       [multiselected],
       .zen-essentials-container .tabbrowser-tab
     )::before {

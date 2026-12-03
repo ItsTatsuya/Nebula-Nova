@@ -2,6 +2,16 @@
 
 All notable changes to Nebula Nova are listed here.
 
+## 4.2.0
+
+- New setting: **Raise the media player by** (for example `25px`), for setups where the media player overlaps the workspace indicator at the bottom of the sidebar.
+- Fixed: the media player keeps the right height when its card changes size. Zen measures it only once when it appears, so a taller card could grow upward over the workspace indicator.
+- Text settings (sizes, offsets, custom colors) now apply as soon as they're changed; before, they needed a Zen restart.
+- New **Custom color** option for **Selected tab glow**, with its own color field.
+- New setting: **Selected tab glow style**. **Bottom glow** is the existing glow; **Whole tab** tints the entire selected tab in the glow color.
+- The hover animation no longer plays on the selected tab.
+- Fixed: with **Tab icon color**, sites with an animated favicon (such as a progress indicator) no longer make the selected tab's glow flash on and off. The last color stays until the next frame is read.
+
 ## 4.1.1
 
 Tested on Zen 1.25 and Zen Twilight 1.26, with and without Zen Internet.

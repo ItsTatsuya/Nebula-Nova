@@ -286,15 +286,23 @@ await property(
     const root = env.document.documentElement;
     const shown = () =>
       root.style._custom.get("--nebula-selected-favicon-color");
+    // Animated favicons swap the icon many times a second, so the same tab
+    // keeps the colour it showed until the next frame is sampled. Only that
+    // carry-over is allowed: the value last checked, on the same tab, with
+    // no tab switch in between.
+    let carried = null;
     const check = (when) => {
       const value = shown();
-      if (value === undefined) return;
       const tab = env.gBrowser.selectedTab;
+      const last = carried;
+      carried = value === undefined ? null : { value, tab };
+      if (value === undefined) return;
       assert.equal(
         env.prefs.getIntPref("nebula-active-tab-glow"),
         2,
         `${when}: glow shown while disabled`,
       );
+      if (last && last.tab === tab && last.value === value) return;
       assert.ok(
         tab.color && !tab.broken,
         `${when}: glow shown for a tab without an icon`,
@@ -309,6 +317,7 @@ await property(
       const tab = tabs[step.tab];
       switch (step.op) {
         case "select":
+          if (env.gBrowser.selectedTab !== tab) carried = null;
           env.gBrowser.selectedTab = tab;
           env.gBrowser.tabContainer.dispatch("TabSelect");
           break;
@@ -578,7 +587,9 @@ const fieldValue = (f) =>
     gen.constant(f.defaultValue),
     f.property.endsWith("ui-font-custom")
       ? gen.pick(["Inter", '"Segoe UI", Arial', "Fira Code", "serif"])
-      : /glass-blur|border-radius|essentials-width/.test(f.property)
+      : /glass-blur|border-radius|essentials-width|media-player-offset/.test(
+            f.property,
+          )
         ? gen.map(gen.int(0, 80), (n) => `${n}px`)
         : /saturation|grayscale/.test(f.property)
           ? gen.map(gen.int(0, 300), (n) => `${n}%`)

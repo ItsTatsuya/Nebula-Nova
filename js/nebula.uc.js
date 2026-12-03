@@ -2,7 +2,7 @@
 // @name           Nebula Nova
 // @description    Central engine for Nebula Nova with all modules
 // @author         ItsTatsuya
-// @version        4.1.1
+// @version        4.2.0
 // @include        main
 // @grant          none
 // ==/UserScript==
@@ -228,14 +228,18 @@
       // Favicon color detection
       try {
         this._prefs = this._services().prefs;
-        this._prefs.addObserver(
+        // Zen no longer notifies observers registered on a name prefix such
+        // as "var-nebula-", so watch each text setting by its full name.
+        this._observedPrefs = [
           "nebula-active-tab-glow",
-          this._prefObserver,
-          false,
-        );
-        this._prefs.addObserver("var-nebula-", this._prefObserver);
-        this._prefs.addObserver("nebula-ui-font-custom", this._prefObserver);
-        this._prefs.addObserver("nebula-glass-preset", this._prefObserver);
+          "nebula-ui-font-custom",
+          "nebula-glass-preset",
+          ...(this._configPrefs || [])
+            .map((entry) => entry.property)
+            .filter((name) => name.startsWith("var-nebula-")),
+        ];
+        for (const name of this._observedPrefs)
+          this._prefs.addObserver(name, this._prefObserver);
       } catch (err) {
         Nebula.logger.warn(
           `⚠️ [Polyfill] Could not observe favicon glow preference: ${err}`,
@@ -345,7 +349,11 @@
       } else if (entry.property.endsWith("border-radius"))
         property = "border-radius";
       else if (entry.property.endsWith("essentials-width")) property = "width";
-      else if (entry.property.endsWith("workspace-grayscale")) {
+      else if (entry.property.endsWith("media-player-offset")) {
+        // A length that may be negative; translate rejects keywords like auto.
+        property = "translate";
+        candidate = `0 ${value}`;
+      } else if (entry.property.endsWith("workspace-grayscale")) {
         property = "filter";
         candidate = `grayscale(${value})`;
       }
@@ -594,6 +602,7 @@
         );
       } catch {}
       if (activeTabGlow !== 2) {
+        this._faviconTab = null;
         this._faviconRequest++;
         if (this._faviconTimeout) clearTimeout(this._faviconTimeout);
         this._faviconLoadCancel?.();
@@ -606,8 +615,22 @@
       const requestId = ++this._faviconRequest;
       if (this._faviconTimeout) clearTimeout(this._faviconTimeout);
       this._faviconLoadCancel?.();
-      this.root.style.removeProperty("--nebula-selected-favicon-color");
+      // Sites with animated favicons (a progress ring on the logo) swap the
+      // icon many times a second. Clearing the color on every frame made the
+      // glow flash, so the same tab on the same site keeps its color until
+      // the next one is sampled; a tab switch or navigation starts from none.
+      let site = "";
+      try {
+        site = tab?.linkedBrowser?.currentURI?.prePath || "";
+      } catch {}
+      const sameTab =
+        this._faviconTab?.deref() === tab && this._faviconSite === site;
+      this._faviconTab = tab ? new WeakRef(tab) : null;
+      this._faviconSite = site;
+      if (!sameTab)
+        this.root.style.removeProperty("--nebula-selected-favicon-color");
       if (!iconUrl) {
+        this.root.style.removeProperty("--nebula-selected-favicon-color");
         return;
       }
 
@@ -725,7 +748,8 @@
               "--nebula-selected-favicon-color",
               finalColor,
             );
-          } else {
+          } else if (!sameTab) {
+            // A frame with no usable color (blank or gray) keeps the last one.
             this.root.style.removeProperty("--nebula-selected-favicon-color");
           }
         } catch (err) {
@@ -808,16 +832,12 @@
 
       if (this._configSyncTimer) clearTimeout(this._configSyncTimer);
       this._configSyncTimer = null;
-      for (const name of [
-        "nebula-active-tab-glow",
-        "nebula-ui-font-custom",
-        "nebula-glass-preset",
-        "var-nebula-",
-      ]) {
+      for (const name of this._observedPrefs || []) {
         try {
           this._services().prefs.removeObserver(name, this._prefObserver);
         } catch {}
       }
+      this._observedPrefs = null;
       this._prefs = null;
 
       // The variables sheet is shared; only the last browser window drops it.
@@ -1281,6 +1301,104 @@
       this.toolbar = null;
 
       Nebula.logger.log("🧹 [MediaCoverArt] Destroyed.");
+    }
+  }
+
+  // ========== NebulaMediaHeightModule ==========
+  // Zen sizes the player box once, from the front card's height when the
+  // player appears, and never again. Music that starts while the sidebar is
+  // collapsed is measured at 0px, and any later change in card height (the
+  // sidebar width, fonts, artwork) leaves the box shorter than the card, so
+  // the card covers the tab above it. Keep Zen's measurement current.
+  class NebulaMediaHeightModule {
+    constructor() {
+      this.toolbar = null;
+      this.resizeObserver = null;
+      this.mutationObserver = null;
+      this.cardHeights = new Map();
+      this._frame = 0;
+      this._schedule = () => {
+        if (!this._frame && this.toolbar)
+          this._frame = window.requestAnimationFrame(() => this._sync());
+      };
+    }
+
+    init() {
+      // Popup windows have no media toolbar.
+      this.toolbar = document.querySelector("#zen-media-controls-toolbar");
+      if (!this.toolbar) return;
+      // Border-box sizes from the observer ignore the stack's scale
+      // transform, which a bounding rect would include mid-animation.
+      this.resizeObserver = new ResizeObserver((entries) => {
+        for (const entry of entries) {
+          const size = entry.borderBoxSize?.[0];
+          if (size) this.cardHeights.set(entry.target, size.blockSize);
+        }
+        this._schedule();
+      });
+      // Cards come and go, and Zen marks the new front card with attributes.
+      this.mutationObserver = new MutationObserver(() => {
+        this._observeCards();
+        this._schedule();
+      });
+      this.mutationObserver.observe(this.toolbar, {
+        childList: true,
+        attributes: true,
+        attributeFilter: ["hidden"],
+      });
+      // The card shrinks back after a hover; measure once it has.
+      this.toolbar.addEventListener("mouseleave", this._schedule);
+      this._observeCards();
+    }
+
+    _observeCards() {
+      for (const card of this.cardHeights.keys()) {
+        if (card.isConnected) continue;
+        this.resizeObserver.unobserve(card);
+        this.cardHeights.delete(card);
+      }
+      for (const card of this.toolbar.querySelectorAll(".zen-media-card")) {
+        if (this.cardHeights.has(card)) continue;
+        this.cardHeights.set(card, 0);
+        this.resizeObserver.observe(card);
+        this.mutationObserver.observe(card, {
+          attributes: true,
+          attributeFilter: ["hidden", "stacked-behind", "zen-removing"],
+        });
+      }
+    }
+
+    _sync() {
+      this._frame = 0;
+      const toolbar = this.toolbar;
+      // Hovering expands the card; the box must keep its collapsed height.
+      if (!toolbar || toolbar.hidden || toolbar.matches(":hover")) return;
+      const front =
+        window.gZenMediaController?.frontCard?.element ??
+        toolbar.querySelector(
+          ".zen-media-card:not([hidden], [stacked-behind], [zen-removing])",
+        );
+      if (!front || front.hidden || front.hasAttribute("zen-removing")) return;
+      const height = this.cardHeights.get(front);
+      // A collapsed sidebar can lay the card out at 0px; keep the last value.
+      if (!(height > 0)) return;
+      const current = parseFloat(
+        toolbar.style.getPropertyValue("--zen-media-collapsed-height"),
+      );
+      if (Math.abs(current - height) < 0.5) return;
+      toolbar.style.setProperty("--zen-media-collapsed-height", `${height}px`);
+    }
+
+    destroy() {
+      if (this._frame) window.cancelAnimationFrame(this._frame);
+      this._frame = 0;
+      this.resizeObserver?.disconnect();
+      this.resizeObserver = null;
+      this.mutationObserver?.disconnect();
+      this.mutationObserver = null;
+      this.toolbar?.removeEventListener("mouseleave", this._schedule);
+      this.cardHeights.clear();
+      this.toolbar = null;
     }
   }
 
@@ -1839,7 +1957,8 @@
    * writes it and Sine's own change handler saves it.
    */
   class NebulaColorPickerModule {
-    static FIELD = /^var-nebula-(?:glow-color-\d|.+-(?:light|dark))$/;
+    static FIELD =
+      /^var-nebula-(?:glow-color-\d|active-tab-glow-color|.+-(?:light|dark))$/;
     static XHTML = "http://www.w3.org/1999/xhtml";
     static PAGE = /^about:(?:preferences|settings)\b/;
     static CLAIM = "__nebulaColorPickerOwner";
@@ -2033,6 +2152,7 @@
   Nebula.register(NebulaPolyfillModule);
   Nebula.register(NebulaGradientSliderModule);
   Nebula.register(NebulaMediaCoverArtModule);
+  Nebula.register(NebulaMediaHeightModule);
   Nebula.register(NebulaMenuModule);
   Nebula.register(NebulaCtrlTabDualBackgroundModule);
   Nebula.register(NebulaSearchSuggestionsModule);

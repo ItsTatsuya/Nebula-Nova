@@ -215,6 +215,20 @@
     }
   }
 
+  /* The glow style only matters while the selected tab has a glow. */
+  @media (-moz-pref("nebula-active-tab-glow", 0)) {
+    .sineItemPreferenceDialogContent #nebula-active-tab-glow-style {
+      display: none !important;
+    }
+  }
+
+  /* The selected tab's glow color only matters with its Custom color. */
+  @media not (-moz-pref("nebula-active-tab-glow", 3)) {
+    .sineItemPreferenceDialogContent #var-nebula-active-tab-glow-color {
+      display: none !important;
+    }
+  }
+
   /* Native color swatch the core script adds beside each color field. */
   .sineItemPreferenceDialogContent .nebula-color-picker {
     flex-shrink: 0;

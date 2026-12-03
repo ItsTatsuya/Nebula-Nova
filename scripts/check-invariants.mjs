@@ -211,6 +211,7 @@ await prove(
       "glass-saturation",
       "border-radius",
       "essentials-width",
+      "media-player-offset",
       "workspace-grayscale",
     ];
     for (const f of fields.filter((f) => f.type === "string")) {

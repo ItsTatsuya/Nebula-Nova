@@ -48,6 +48,12 @@
   position: relative !important;
 }
 
+/* "Raise the media player by": a bottom margin keeps the player in the
+   sidebar's flow, so the tabs make room instead of sliding under it. */
+#zen-media-controls-toolbar {
+  margin-bottom: var(--nebula-media-player-offset) !important;
+}
+
 /* Keyframes */
 @keyframes miniplayer-gradient {
   0% {

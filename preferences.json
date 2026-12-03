@@ -450,8 +450,40 @@
       {
         "label": "Tab icon color",
         "value": 2
+      },
+      {
+        "label": "Custom color",
+        "value": 3
       }
     ],
+    "margin": "12px 0"
+  },
+  {
+    "type": "dropdown",
+    "property": "nebula-active-tab-glow-style",
+    "label": "Selected tab glow style",
+    "value": "number",
+    "defaultValue": 0,
+    "placeholder": false,
+    "options": [
+      {
+        "label": "Bottom glow",
+        "value": 0
+      },
+      {
+        "label": "Whole tab",
+        "value": 1
+      }
+    ],
+    "margin": "12px 0"
+  },
+  {
+    "type": "string",
+    "property": "var-nebula-active-tab-glow-color",
+    "label": "Selected tab glow color",
+    "defaultValue": "#00c9ff",
+    "placeholder": "#00c9ff",
+    "border": "value",
     "margin": "12px 0"
   },
   {
@@ -804,6 +836,14 @@
         "value": "thumbnail"
       }
     ],
+    "margin": "12px 0"
+  },
+  {
+    "type": "string",
+    "property": "var-nebula-media-player-offset",
+    "label": "Raise the media player by",
+    "defaultValue": "0px",
+    "placeholder": "e.g. 25px",
     "margin": "12px 0"
   }
 ]

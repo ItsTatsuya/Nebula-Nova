@@ -44,6 +44,14 @@
     --var-nebula-workspace-grayscale,
     100%
   ) !important;
+  --nebula-active-tab-glow-color: var(
+    --var-nebula-active-tab-glow-color,
+    #00c9ff
+  ) !important;
+  --nebula-media-player-offset: var(
+    --var-nebula-media-player-offset,
+    0px
+  ) !important;
 
   /* Tint */
   --nebula-ui-tint: light-dark(
