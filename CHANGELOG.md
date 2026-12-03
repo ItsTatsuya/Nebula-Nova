@@ -2,6 +2,10 @@
 
 All notable changes to Nebula Nova are listed here.
 
+## 4.2.2
+
+- Fixed: the media player also stays clear of the workspace indicator with Nebula's own **Pinned extensions** setting on. It fixes the tab list's height the same way SuperPins does, and 4.2.1 only made room for the player with SuperPins.
+
 ## 4.2.1
 
 - Fixed: with SuperPins' **pinned extensions** option on, the media player no longer covers the workspace indicator at the bottom of the sidebar. SuperPins fixes the tab list's height and left the player too little room, so raising it with **Raise the media player by** only made the overlap move with it. Nebula now shortens the tab list by the player's height and offset while media is playing. Nothing changes with that option off.
