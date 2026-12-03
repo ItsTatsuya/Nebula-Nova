@@ -48,6 +48,7 @@ Rules:
 - Adding an option means: add it to `preferences.json`, add a consumer (CSS and/or `js/nebula.uc.js`), and update the audit table in `docs/configuration.md`. Follow the standard in that file (grouping, sentence-style labels, explicit defaults, paired light/dark colors, CSS lengths for sizes).
 - New modules must be imported from `nebula/chrome.css`; keep `reduced-motion.css` imported last so accessibility overrides win.
 - Version bumps touch `package.json`, `theme.json` and `template/mods.json` (`version`, `updatedAt`), `README.md`, `docs/configuration.md`, and the header in `js/nebula.uc.js`.
+- Sine updates GitHub installs only when `theme.json`'s `updatedAt` is later than the installed one; it ignores `version`. For a second release on the same day, use a full UTC timestamp (`2026-12-03T16:10:00Z`), which sorts after the bare date.
 - Match the surrounding code style. Formatting is Prettier (`.prettierrc.json`); CSS is linted by Stylelint (`stylelint.config.mjs`).
 
 ## Commands
