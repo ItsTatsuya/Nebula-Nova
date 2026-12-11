@@ -2,6 +2,10 @@
 
 All notable changes to Nebula Nova are listed here.
 
+## 4.2.3
+
+- Fixed: in Zen 1.26, the floating address bar no longer shows a dark block behind its glass with transparent browsing on. Zen 1.26 adds an opaque layer under its own acrylic address bar; Nebula already draws its own glass there, so that layer is now hidden. Thanks to spaxe-dev ([#2](https://github.com/ItsTatsuya/Nebula-Nova/pull/2)).
+
 ## 4.2.2
 
 - Fixed: the media player also stays clear of the workspace indicator with Nebula's own **Pinned extensions** setting on. It fixes the tab list's height the same way SuperPins does, and 4.2.1 only made room for the player with SuperPins.
