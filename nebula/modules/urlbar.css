@@ -52,6 +52,14 @@
   animation: fade-in 0.2s ease-in !important;
 }
 
+/* Zen 1.26 adds an opaque acrylic underlay behind the URL bar. Nebula paints
+ * its own glass (and its own floor on transparent pages), so that layer is
+ * redundant; left visible, it shows through the glass as a dark block above
+ * the floating bar. */
+#zen-urlbar-underlay {
+  display: none !important;
+}
+
 /* Opacity for URL bar when opening */
 @keyframes fade-in {
   from {
