@@ -1,9 +1,5 @@
-/* Add rounded corners to player holder */
-.player-holder {
-  border-radius: 7.6px !important; /* Adjust the radius as needed */
-}
+/* ------------------------- Nebula Picture in Picture ------------------------- */
 
-/* Always round all PiP content and backgrounds */
 @media not -moz-pref("nebula.pip.disabled") {
   @-moz-document url("chrome://global/content/pictureinpicture/player.xhtml")
   {
@@ -16,16 +12,13 @@
     .player-holder {
       clip-path: none !important;
     }
-  }
-}
 
-/* ------------------------- Nebula Picture in Picture ------------------------- */
-
-@media not -moz-pref("nebula.pip.disabled") {
-  @-moz-document url("chrome://global/content/pictureinpicture/player.xhtml")
-  {
     /* noinspection CssInvalidFunction */
-    * {
+    :root {
+      /* player.css forces a dark scheme, so light-dark() below would stay
+       * dark while the glass turns light in light mode. Follow the system. */
+      color-scheme: light dark !important;
+
       --nebula-primary-color: #a0d490;
       --nebula-colors-primary: color-mix(
         in srgb,
@@ -71,17 +64,6 @@
         );
       }
 
-      /* Material: Glass */
-      --nebula-mat-ga-background: color-mix(
-        in srgb,
-        var(--nebula-colors-secondary) 75%,
-        transparent
-      );
-      --nebula-mat-ga-shadow-color: color-mix(
-        in srgb,
-        var(--nebula-colors-secondary) 75%,
-        light-dark(black, white)
-      );
       --toolbarbutton-hover-background: color-mix(
         in srgb,
         light-dark(#1d1d1d, #ebebeb) 10%,
@@ -91,14 +73,6 @@
         rgb(0 0 0 / 7%),
         rgb(255 255 255 / 11%)
       );
-
-      @media -moz-pref("nebula.theme.force-dark-shadows") {
-        --nebula-mat-ga-shadow-color: color-mix(
-          in srgb,
-          var(--nebula-colors-secondary) 75%,
-          black
-        );
-      }
     }
 
     @keyframes pip-fadein-html {
@@ -214,6 +188,12 @@
 
         &:hover {
           background-color: black !important;
+
+          @media (prefers-color-scheme: light) {
+            &::before {
+              fill: white !important;
+            }
+          }
         }
       }
 
@@ -286,8 +266,8 @@
           margin: 0 !important;
 
           /* noinspection CssInvalidFunction */
-          #scrubber::-moz-range-progress {
-            background: white !important;
+          &#scrubber::-moz-range-progress {
+            background: light-dark(black, white) !important;
           }
 
           /* noinspection CssInvalidFunction */
@@ -300,7 +280,7 @@
 
           /* noinspection CssInvalidFunction */
           &::-moz-range-thumb {
-            background: white !important;
+            background: light-dark(black, white) !important;
             width: 12px !important;
             height: 12px !important;
             border: none !important;

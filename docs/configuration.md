@@ -1,6 +1,6 @@
 # Nebula Nova configuration
 
-Nebula Nova 4.2.3 is maintained by ItsTatsuya.
+Nebula Nova 4.2.4 is maintained by ItsTatsuya.
 
 `preferences.json` is the source for labels, types, defaults and choices. The core script reads that same file at startup. `nebula/config.css` defines the visual tokens and fallback values for CSS-only use. Keep preference keys stable so installed users retain their choices.
 
@@ -106,7 +106,6 @@ These options have no Sine control. Set them as booleans in `about:config`; they
 | `nebula.pip.rounded`                    | Rounds the Picture-in-Picture window corners on Windows and macOS (not Linux).     |
 | `nebula.pip.tinted-haze`                | Tints the haze background and controls with the primary color.                     |
 | `nebula.pip.native-border-radius`       | Keeps the native window radius and tightens the control margins on narrow windows. |
-| `nebula.theme.force-dark-shadows`       | Darkens the Picture-in-Picture control shadow color toward black.                  |
 | `natsumi.pdfjs.compact`                 | Hides the PDF viewer toolbar until it is hovered or focused.                       |
 | `natsumi.pdfjs.compact-dynamic`         | With the compact toolbar, keeps it open while the PDF sidebar is open.             |
 | `natsumi.global.highlight-accent-color` | Colors text selection in the PDF viewer with the accent color.                     |

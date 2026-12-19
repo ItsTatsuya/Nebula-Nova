@@ -16,10 +16,19 @@
     .tab-background::after {
       content: "" !important;
       position: absolute !important;
-      left: 0 !important;
-      top: 0 !important;
+      inset: 0 !important;
       width: 100% !important;
       height: 100% !important;
+      /* Zen turns ::after into a masked outer rim using inset bleed, padding,
+       * a large radius, and an excluded mask. Reset those so the blurred icon
+       * fills the tile instead of clipping into sharp arcs and cutouts. */
+      padding: 0 !important;
+      border-radius: 0 !important;
+      corner-shape: round !important;
+      mask-image: none !important;
+      mask-clip: border-box !important;
+      mask-composite: add !important;
+      background-clip: border-box !important;
       display: block !important;
       z-index: -1 !important;
     }

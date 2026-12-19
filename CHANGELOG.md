@@ -2,6 +2,19 @@
 
 All notable changes to Nebula Nova are listed here.
 
+## 4.2.4
+
+- Fixed: with transparent browsing off, the open address bar in the sidebar no longer lets the tab list show through its results (a regression in 4.2.3). Zen's own backing layer is now hidden only when transparent browsing is on, which is the case 4.2.3 was fixing.
+- Fixed: the blurred icon behind Essentials tiles fills the tile again. Zen's newer outer-rim styling on that layer clipped it into sharp arcs and cutouts.
+- Fixed: with reduced motion on, address bar results no longer all show the hover glow at once. With the monochrome glow the text was washed out. The glow now appears only on the row under the pointer.
+- Fixed: with reduced motion on, the playing-audio icon on tabs and the media player's progress bar no longer animate.
+- Fixed: Picture-in-Picture in light mode. The control bar's time, buttons and progress bar were white on the white glass; they are now dark. The close and minimize buttons no longer show a black icon on their black hover background.
+- Fixed: turning off Nebula's Picture-in-Picture styling now fully restores the stock player; rounded corners were still applied.
+- Fixed: the print dialog uses its smaller control corners again; Nebula's general corner radius was overriding them.
+- Fixed: the media player picks the largest cover image when a site lists sizes such as `any` or leaves them out, instead of sometimes using a tiny thumbnail.
+- Fixed: one setting saved with the wrong type no longer stops all other text settings from applying.
+- Fixed: color fields no longer read invalid values such as `#00000` as black, and colors with alpha are written back correctly.
+
 ## 4.2.3
 
 - Fixed: in Zen 1.26, the floating address bar no longer shows a dark block behind its glass with transparent browsing on. Zen 1.26 adds an opaque layer under its own acrylic address bar; Nebula already draws its own glass there, so that layer is now hidden. Thanks to spaxe-dev ([#2](https://github.com/ItsTatsuya/Nebula-Nova/pull/2)).

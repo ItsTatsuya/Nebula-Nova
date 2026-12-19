@@ -1138,7 +1138,10 @@ function fakeCanvasContext() {
       else if ((m = /^#([0-9a-f]{3})$/i.exec(v)))
         rgba = [...m[1]].map((c) => parseInt(c + c, 16)).concat(1);
       else if (
-        (m = /^rgba?(s*(d+)s*,s*(d+)s*,s*(d+)s*(?:,s*([d.]+)s*)?)$/.exec(v))
+        (m =
+          /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)$/.exec(
+            v,
+          ))
       )
         rgba = [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]];
       else if (v === "black") rgba = [0, 0, 0, 1];

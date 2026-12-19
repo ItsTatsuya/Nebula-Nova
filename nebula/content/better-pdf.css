@@ -97,8 +97,7 @@ Feel free to change these values to whatever you want, as long
 as they use the correct format.
 */
 
-html[mozdisallowselectionprint],
-html[mozdisallowselectionprint] * {
+html[mozdisallowselectionprint] {
   /* Accent color */
   --natsumi-pages-accent-color: #101010;
 
@@ -121,8 +120,7 @@ The below code applies your config (or default values if needed) and they should
 Edit the natsumi-config.css file instead.
  */
 
-html[mozdisallowselectionprint],
-html[mozdisallowselectionprint] * {
+html[mozdisallowselectionprint] {
   /* Colors */
   --natsumi-primary-color: var(--natsumi-pages-accent-color, #aac7ff);
   --natsumi-colors-primary: color-mix(

@@ -242,16 +242,12 @@ html[zen-single-toolbar="true"] {
 
 /* ------------------------- WINDOWS BUTTONS ------------------------- */
 .titlebar-close {
-  transition:
-    background-color 0.3s ease-out,
-    transform 0.2s ease-in-out;
+  transition: background-color 0.3s ease-out;
 }
 
 /* Firefox colours these buttons in browser.css; keep its high-contrast
  * colours, which it only sets under prefers-contrast. */
 .titlebar-close:hover {
-  transform: scale(1);
-
   @media not (prefers-contrast) {
     background-color: rgb(255 0 0 / 80%) !important;
   }
@@ -259,16 +255,12 @@ html[zen-single-toolbar="true"] {
 
 .titlebar-min,
 .titlebar-max {
-  transition:
-    background-color 0.3s ease-out,
-    transform 0.2s ease-out;
+  transition: background-color 0.3s ease-out;
 }
 
 .titlebar-min:hover,
 .titlebar-max:hover,
 .titlebar-restore:hover {
-  transform: scale(1);
-
   @media not (prefers-contrast) {
     background-color: rgb(200 200 200 / 20%) !important;
   }

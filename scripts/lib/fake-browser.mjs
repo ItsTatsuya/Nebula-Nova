@@ -18,6 +18,7 @@ export const MODULES = [
   "NebulaPolyfillModule",
   "NebulaGradientSliderModule",
   "NebulaMediaCoverArtModule",
+  "NebulaMediaHeightModule",
   "NebulaMenuModule",
   "NebulaCtrlTabDualBackgroundModule",
   "NebulaSearchSuggestionsModule",
@@ -164,6 +165,15 @@ export class FakeElement {
       .split(/\s+/)
       .filter(Boolean)
       .forEach((n) => this._classes.add(n));
+  }
+  get parentElement() {
+    return this.parentNode?.nodeType === 1 ? this.parentNode : null;
+  }
+  get hidden() {
+    return this.hasAttribute("hidden");
+  }
+  set hidden(value) {
+    this.toggleAttribute("hidden", value);
   }
   get isConnected() {
     let node = this;
@@ -416,6 +426,7 @@ export function makeEnv({
     observe() {
       env.resizeObservers.add(this);
     }
+    unobserve() {}
     disconnect() {
       env.resizeObservers.delete(this);
     }
@@ -453,7 +464,7 @@ export function makeEnv({
     },
     cancelAnimationFrame: (id) => env.frames.delete(id),
     getComputedStyle: (e) => ({
-      display: e.hasAttribute("hidden") ? "none" : "block",
+      display: e?.hasAttribute("hidden") ? "none" : "block",
       visibility: "visible",
     }),
     scrollX: 0,

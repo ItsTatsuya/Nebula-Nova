@@ -71,21 +71,6 @@
   }
 }
 
-/* Keyframes */
-@keyframes miniplayer-gradient {
-  0% {
-    background-position: 0% 50%;
-  }
-
-  50% {
-    background-position: 100% 50%;
-  }
-
-  100% {
-    background-position: 0% 50%;
-  }
-}
-
 /* Card: the same glass as the floating status panel and compact titlebar,
    tinted with the tab colors so it reads as part of the sidebar. */
 #zen-media-controls-toolbar > .zen-media-card {

@@ -2,7 +2,7 @@
 // @name           Nebula Nova
 // @description    Central engine for Nebula Nova with all modules
 // @author         ItsTatsuya
-// @version        4.2.3
+// @version        4.2.4
 // @include        main
 // @grant          none
 // ==/UserScript==
@@ -306,7 +306,11 @@
         if (this._destroyed) return;
         this._configPrefs = config.filter((entry) => entry.property);
         const prefs = services.prefs;
-        this._migrateUiFontPref(prefs);
+        try {
+          this._migrateUiFontPref(prefs);
+        } catch (err) {
+          Nebula.logger.warn(`[Config] Could not migrate UI font pref: ${err}`);
+        }
         const defaults = prefs.getDefaultBranch("");
         for (const entry of this._configPrefs) {
           // Zen owns the window-control and Essentials glow options; keep their native defaults.
@@ -334,9 +338,14 @@
 
     /** Validate editable CSS values without overwriting the user's saved input. */
     configCssValue(entry) {
-      const value = this._services()
-        .prefs.getStringPref(entry.property, entry.defaultValue)
-        .trim();
+      let value = entry.defaultValue;
+      try {
+        value = this._services().prefs.getStringPref(
+          entry.property,
+          entry.defaultValue,
+        );
+      } catch {}
+      value = String(value ?? "").trim();
       let property = "color";
       let candidate = value;
       if (entry.property === "nebula-ui-font-custom") property = "font-family";
@@ -376,16 +385,17 @@
     _selfContained(value) {
       if (/\/\*|\\|[\x00-\x1f]/.test(value)) return false;
       let quote = null;
-      let depth = 0;
+      const stack = [];
       for (const char of value) {
         if (quote) {
           if (char === quote) quote = null;
         } else if (char === '"' || char === "'") quote = char;
-        else if (char === "(") depth++;
-        else if (char === ")" && --depth < 0) return false;
+        else if (char === "(" || char === "[") stack.push(char);
+        else if (char === ")" && stack.pop() !== "(") return false;
+        else if (char === "]" && stack.pop() !== "[") return false;
         else if (";{}!".includes(char)) return false;
       }
-      return !quote && depth === 0;
+      return !quote && stack.length === 0;
     }
 
     /** Settings and Places are separate documents, so root variables must be bridged. */
@@ -687,7 +697,9 @@
             );
             this._faviconCanvas.width = size;
             this._faviconCanvas.height = size;
-            this._faviconCtx = this._faviconCanvas.getContext("2d");
+            this._faviconCtx = this._faviconCanvas.getContext("2d", {
+              willReadFrequently: true,
+            });
           }
 
           const ctx = this._faviconCtx;
@@ -713,6 +725,9 @@
 
           let best = null;
           let brightCandidate = null;
+          // Fully gray icons (black, white, gray) have no vibrancy; use the
+          // first one so a monochrome favicon still gets a neutral glow.
+          let grayFallback = null;
 
           for (const c of counts.values()) {
             const hsl = this.rgbToHsl(c.r, c.g, c.b);
@@ -720,8 +735,10 @@
             const brightness = (0.299 * c.r + 0.587 * c.g + 0.114 * c.b) / 255;
             const score = c.freq * vibrancy * brightness;
 
-            if (!best || score > best.score)
+            if (score > 0 && (!best || score > best.score))
               best = { ...c, score, brightness, hsl };
+            else if (!grayFallback)
+              grayFallback = { ...c, score, brightness, hsl };
             // White highlights should not replace a darker logo color.
             if (brightness > 0.5 && hsl.s > 0.15) {
               if (!brightCandidate || score > brightCandidate.score)
@@ -731,6 +748,8 @@
 
           if (best && best.r + best.g + best.b < 300 && brightCandidate)
             best = brightCandidate;
+          // An animated frame that is only gray keeps the last color.
+          if (!best && !sameTab) best = grayFallback;
 
           if (best) {
             let { r, g, b, hsl } = best;
@@ -1218,11 +1237,24 @@
         // The URL fallback can still provide artwork for a YouTube tab.
       }
       const artwork = metadata?.artwork;
+      const artworkSize = (sizes) => {
+        if (typeof sizes !== "string") return 0;
+        let max = 0;
+        for (const token of sizes.trim().split(/\s+/)) {
+          if (token.toLowerCase() === "any") return Infinity;
+          const m = /^(\d+)x(\d+)$/i.exec(token);
+          if (m) {
+            const area = Number(m[1]) * Number(m[2]);
+            if (area > max) max = area;
+          }
+        }
+        return max;
+      };
       const sorted = (Array.isArray(artwork) ? [...artwork] : []).sort(
         (a, b) => {
-          const [aw, ah] = a?.sizes?.split("x").map(Number) || [0, 0];
-          const [bw, bh] = b?.sizes?.split("x").map(Number) || [0, 0];
-          return bw * bh - aw * ah;
+          const sa = artworkSize(a?.sizes);
+          const sb = artworkSize(b?.sizes);
+          return sb === sa ? 0 : sb > sa ? 1 : -1;
         },
       );
 
@@ -1626,6 +1658,8 @@
       const observer = new MutationObserver((mutations) => {
         // A cancelled show never fires popuphidden; release the observer here.
         if (popup.state === "closed") {
+          clearTimeout(this._menuTimers.get(popup));
+          this._menuTimers.delete(popup);
           observer.disconnect();
           this.observers.delete(popup);
           return;
@@ -2000,6 +2034,8 @@
 
     constructor() {
       this._docs = new Map();
+      this._textListeners = new Map();
+      this._ctx = null;
       this._services = null;
     }
 
@@ -2069,25 +2105,41 @@
       } catch {
         return;
       }
-      let queued = false;
-      const observer = new doc.defaultView.MutationObserver(() => {
-        if (queued) return;
-        queued = true;
-        doc.defaultView.requestAnimationFrame(() => {
-          queued = false;
+      let rafId = 0;
+      const observer = new page.MutationObserver(() => {
+        if (rafId) return;
+        rafId = page.requestAnimationFrame(() => {
+          rafId = 0;
+          if (!this._docs.has(doc)) return;
           this._decorate(doc);
         });
       });
       observer.observe(doc, { childList: true, subtree: true });
-      this._docs.set(doc, observer);
-      doc.defaultView.addEventListener(
-        "unload",
-        () => {
-          observer.disconnect();
-          this._docs.delete(doc);
+      const onUnload = () => {
+        if (rafId) {
+          try {
+            page.cancelAnimationFrame?.(rafId);
+          } catch {}
+          rafId = 0;
+        }
+        observer.disconnect();
+        this._docs.delete(doc);
+        this._textListeners.delete(doc);
+      };
+      this._docs.set(doc, {
+        observer,
+        page,
+        onUnload,
+        cancelRaf: () => {
+          if (rafId) {
+            try {
+              page.cancelAnimationFrame?.(rafId);
+            } catch {}
+            rafId = 0;
+          }
         },
-        { once: true },
-      );
+      });
+      page.addEventListener("unload", onUnload, { once: true });
     }
 
     _decorate(doc) {
@@ -2110,6 +2162,19 @@
         };
         sync();
         text.addEventListener("change", sync);
+        let listeners = this._textListeners.get(doc);
+        if (!listeners) {
+          listeners = [];
+          this._textListeners.set(doc, listeners);
+        }
+        // Sine rebuilds the dialog on commit; drop listeners on removed fields.
+        for (let i = listeners.length - 1; i >= 0; i--) {
+          const [oldText, oldSync] = listeners[i];
+          if (oldText.isConnected) continue;
+          oldText.removeEventListener("change", oldSync);
+          listeners.splice(i, 1);
+        }
+        listeners.push([text, sync]);
         picker.addEventListener("input", () => {
           // A color input has no alpha; keep the field's existing alpha.
           const alpha = this.parseColor(doc, text.value)?.alpha ?? 1;
@@ -2126,17 +2191,27 @@
 
     /** Any CSS color to { hex, alpha }, using the canvas color parser. */
     parseColor(doc, value) {
+      const trimmed = String(value ?? "").trim();
+      if (!trimmed) return null;
+      if (
+        trimmed.startsWith("#") &&
+        !/^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(trimmed)
+      )
+        return null;
       this._ctx ??= doc
         .createElementNS(NebulaColorPickerModule.XHTML, "canvas")
         .getContext("2d");
       const ctx = this._ctx;
       ctx.fillStyle = "#000000";
-      ctx.fillStyle = value.trim();
+      ctx.fillStyle = trimmed;
       const parsed = ctx.fillStyle;
-      if (parsed === "#000000" && !/^(?:#0{3,8}|black)$/i.test(value.trim())) {
+      if (
+        parsed === "#000000" &&
+        !/^(?:#(?:0{3}|0{4}|0{6}|0{8})|black)$/i.test(trimmed)
+      ) {
         // Unparseable values leave fillStyle alone, unless they were black.
         ctx.fillStyle = "#ffffff";
-        ctx.fillStyle = value.trim();
+        ctx.fillStyle = trimmed;
         if (ctx.fillStyle === "#ffffff") return null;
       }
       return this.splitColor(ctx.fillStyle);
@@ -2158,19 +2233,24 @@
     }
 
     formatColor(hex, alpha) {
-      if (alpha >= 1) return hex;
+      const num = Number(alpha);
+      const a = Number.isNaN(num) ? 1 : Math.min(1, Math.max(0, num));
+      if (a >= 1) return hex;
       const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-      return `rgba(${r}, ${g}, ${b}, ${Number(alpha.toFixed(3))})`;
+      return `rgba(${r}, ${g}, ${b}, ${Math.min(0.999, Number(a.toFixed(3)))})`;
     }
 
     destroy() {
       try {
         this._services?.obs.removeObserver(this, "document-element-inserted");
       } catch {}
-      for (const [doc, observer] of this._docs) {
+      for (const [doc, { observer, page, onUnload, cancelRaf }] of this._docs) {
+        cancelRaf();
         observer.disconnect();
         try {
-          const page = doc.defaultView;
+          page?.removeEventListener("unload", onUnload);
+        } catch {}
+        try {
           if (page?.[NebulaColorPickerModule.CLAIM] === window)
             delete page[NebulaColorPickerModule.CLAIM];
         } catch {}
@@ -2180,6 +2260,15 @@
         } catch {}
       }
       this._docs.clear();
+      for (const listeners of this._textListeners.values()) {
+        for (const [text, sync] of listeners) {
+          try {
+            text.removeEventListener("change", sync);
+          } catch {}
+        }
+      }
+      this._textListeners.clear();
+      this._ctx = null;
     }
   }
 
