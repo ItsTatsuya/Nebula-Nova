@@ -137,6 +137,12 @@
 @-moz-document url-prefix("chrome://")
 {
   @media (not (-moz-pref("nebula-ui-font", "browser"))) or (-moz-pref("nebula-ui-font-custom-enable")) {
+    /* Containers whose rows set fonts of their own need every descendant
+     * covered; the rest pass the font down. One :is() group with a single
+     * ancestor test keeps this cheap, since every element is checked.
+     * .titlebar-button draws its glyphs from an icon font, so it keeps it. */
+    :is(#navigator-toolbox, #mainPopupSet, #PersonalToolbar, zen-library)
+      :not(.zen-toolbar-background, #zen-toolbar-background, .titlebar-button),
     :is(
       #nav-bar,
       #TabsToolbar,
@@ -144,27 +150,14 @@
       #urlbar,
       #sidebar-box,
       zen-library,
-      zen-library *,
-      .zen-essentials-container,
-      #zen-workspaces-button,
       #customization-container,
       #customization-uidensity-menu,
       #unified-extensions-panel,
       #tab-notification-deck,
-      tooltip,
       .browserContainer > findbar,
-      menupopup,
-      #mainPopupSet *,
-      #PersonalToolbar *,
-      #tabbrowser-tabs,
-      .tabbrowser-tab,
-      .tab-label,
-      .tab-text,
-      .toolbarbutton-text,
       .sidebar-panel,
-      .zen-current-workspace-indicator-name,
-      #zen-tabs-wrapper,
-      #navigator-toolbox *:not(.zen-toolbar-background, #zen-toolbar-background)
+      tooltip,
+      menupopup
     ) {
       font-family: var(--nebula-ui-font) !important;
       font-weight: var(--nebula-ui-font-weight, 400) !important;

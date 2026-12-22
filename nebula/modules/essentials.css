@@ -85,10 +85,6 @@
       ) {
       scale: 0.96 !important;
     }
-
-    .tabbrowser-tab:has(.tab-close-button:hover) {
-      scale: 1 !important;
-    }
   }
 
   /* Split view tabs */

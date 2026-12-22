@@ -11,6 +11,12 @@
     var(--var-nebula-color-glass-dark, rgb(0 0 0 / 40%))
   ) !important;
 
+  /* Glass is flat: one tint, one blur and one soft shadow. The blur is what
+   * costs, at much the same price for any radius, so blur only surfaces that
+   * float over the page or over other content, and never glass that lies on
+   * glass. */
+  --nebula-glass-shadow: 0 4px 14px var(--nebula-color-shadow) !important;
+
   /* Custom hover glow. The first color closes the loop, so the sliding
    * gradient repeats without a seam. */
   --nebula-glow-custom: linear-gradient(
@@ -48,6 +54,7 @@
     --var-nebula-active-tab-glow-color,
     #00c9ff
   ) !important;
+  --nebula-folder-color: var(--var-nebula-folder-color, #4f8cff) !important;
   --nebula-media-player-offset: var(
     --var-nebula-media-player-offset,
     0px
@@ -120,12 +127,45 @@
   }
 }
 
+/* Filters for glass over see-through pages or window: a solid floor alone, or the
+ * floor and the glass blur in one. The script supplies the second from the
+ * blur settings. Zen marks light or dark on the root only for workspaces with
+ * their own color theme; the default theme follows the window scheme.
+ * These URLs resolve from the stylesheet that uses them, in modules/. */
+:root {
+  --nebula-glass-floor: url("../filters/glass-floor.svg#dark");
+  --nebula-glass-underlay: var(
+    --nebula-glass-underlay-dark,
+    url("../filters/glass-underlay.svg#dark")
+  );
+}
+
+:root[zen-should-be-dark-mode="false"] {
+  --nebula-glass-floor: url("../filters/glass-floor.svg#light");
+  --nebula-glass-underlay: var(
+    --nebula-glass-underlay-light,
+    url("../filters/glass-underlay.svg#light")
+  );
+}
+
+@media (-moz-pref("zen.view.window.scheme", 1)) or ((-moz-pref("zen.view.window.scheme", 2)) and (not (-moz-system-dark-theme))) {
+  :root:not([zen-should-be-dark-mode], [privatebrowsingmode="temporary"]) {
+    --nebula-glass-floor: url("../filters/glass-floor.svg#light");
+    --nebula-glass-underlay: var(
+      --nebula-glass-underlay-light,
+      url("../filters/glass-underlay.svg#light")
+    );
+  }
+}
+
 /* Opaque glass when blur is unwanted or cannot work: the OS asks for reduced
  * transparency (Windows turns it on with Energy Saver), or Zen detected
  * software rendering, which cannot blur the page behind the chrome. */
 @media (prefers-reduced-transparency: reduce) {
   :root {
     --nebula-glass: none !important;
+    --nebula-glass-floor: none !important;
+    --nebula-glass-underlay: none !important;
     --nebula-color-glass: light-dark(
       rgb(242 242 242),
       rgb(28 28 28)

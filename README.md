@@ -2,7 +2,7 @@
 
 <img src="screenshots/banner.svg" alt="Nebula Nova: a glass theme for Zen Browser" width="100%" />
 
-[![Version](https://img.shields.io/badge/version-4.2.4-302b63?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-4.3.0-302b63?style=flat-square)](CHANGELOG.md)
 [![Zen Browser](https://img.shields.io/badge/Zen-1.24-24243e?style=flat-square)](https://zen-browser.app/)
 [![Sine](https://img.shields.io/badge/installs%20with-Sine-0f0c29?style=flat-square)](https://github.com/CosmoCreeper/Sine)
 [![License](https://img.shields.io/github/license/ItsTatsuya/Nebula-Nova?style=flat-square)](LICENSE)
@@ -39,7 +39,7 @@ To update, use Sine's update button, then restart Zen.
 
 ## Settings
 
-Open **Settings → Cosine Mods → Nebula Nova → ⚙** to configure the theme. Settings are grouped by what they change:
+Open **Settings → Cosine Mods → Nebula Nova → ⚙** to open Nebula's settings page, with a small preview of your choices, search, and export and import. Without `sine.allow-unsafe-js`, Sine's own dialog opens with the same settings. Settings are grouped by what they change:
 
 | Group                | What you can change                                                           |
 | -------------------- | ----------------------------------------------------------------------------- |

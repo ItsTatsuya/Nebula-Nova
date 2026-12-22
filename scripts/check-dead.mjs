@@ -153,6 +153,8 @@ function requiredNames(selector) {
 function* stylesheets(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const file = path.join(dir, entry.name);
+    // The settings page styles its own markup, not Zen's.
+    if (file === path.join(root, "nebula", "settings")) continue;
     if (entry.isDirectory()) yield* stylesheets(file);
     else if (entry.name.endsWith(".css")) yield file;
   }

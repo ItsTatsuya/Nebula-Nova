@@ -10,6 +10,12 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { gen, property, results, BASE_SEED } from "./lib/pbt.mjs";
 import {
+  formatColor,
+  hexToHsv,
+  hsvToHex,
+  parseColor,
+} from "../nebula/settings/color.mjs";
+import {
   FakeElement,
   MODULES,
   makeEnv,
@@ -550,7 +556,7 @@ await property(
       else
         assert.ok(
           !prefs.defaultValues.has(f.property),
-          `${f.property}: Zen owns this default`,
+          `${f.property}: Nebula must not set this default`,
         );
     }
     for (const [name, value] of Object.entries(user))
@@ -1155,49 +1161,6 @@ function fakeCanvasContext() {
   };
 }
 
-function settingsDoc(env, ids) {
-  const doc = new FakeElement(env, "html");
-  const dialog = new FakeElement(env, "vbox");
-  dialog.className = "sineItemPreferenceDialogContent";
-  doc.append(dialog);
-  const rows = ids.map(([id, value]) => {
-    const row = new FakeElement(env, "hbox", id);
-    const text = new FakeElement(env, "input");
-    text.attrs.set("type", "text");
-    text.value = value;
-    text.events = [];
-    text.dispatchEvent = (e) => {
-      text.events.push(e.type);
-      text.dispatch(e.type);
-    };
-    row.append(text);
-    dialog.append(row);
-    return { row, text };
-  });
-  // Attribute selectors the module uses, on top of the fake's simple ones.
-  doc.querySelectorAll = (sel) =>
-    sel.includes("hbox[id^=")
-      ? rows.map((r) => r.row)
-      : [...doc.descendants()].filter((e) => e.matches(sel));
-  for (const { row } of rows)
-    row.querySelector = (sel) =>
-      sel === 'input[type="text"]'
-        ? row.children.find((c) => c.attrs.get("type") === "text")
-        : (row.children.find((c) => c.matches(sel)) ?? null);
-  doc.createElementNS = (_ns, tag) =>
-    tag === "canvas"
-      ? { getContext: () => fakeCanvasContext() }
-      : new FakeElement(env, tag);
-  doc.defaultView = {
-    Event: class {
-      constructor(type) {
-        this.type = type;
-      }
-    },
-  };
-  return { doc, rows };
-}
-
 const hexColor = gen.map(
   gen.array(channel, 3, 3),
   (c) => `#${c.map((n) => n.toString(16).padStart(2, "0")).join("")}`,
@@ -1216,58 +1179,37 @@ await property(
     picks: gen.array(hexColor, 1, 4),
   }),
   async ({ start, picks }) => {
-    const env = makeEnv();
-    const m = new env.classes.NebulaColorPickerModule();
-    const { doc, rows } = settingsDoc(env, [
-      ["var-nebula-glow-color-1", start],
-      ["var-nebula-glass-blur", "32px"],
-      ["var-nebula-tabs-hover-dark", "rgba(0, 0, 0, 0.45)"],
-    ]);
-    m._decorate(doc);
-    m._decorate(doc);
-    const pickers = (r) =>
-      r.row.children.filter((c) => c.classList.contains("nebula-color-picker"));
+    const ctx = fakeCanvasContext();
+    const parsed = parseColor(ctx, start);
     assert.equal(
-      pickers(rows[0]).length,
-      1,
-      "colour field needs exactly one swatch",
+      parsed === null,
+      start === "" || start === "not a color",
+      `${start} parsed to ${JSON.stringify(parsed)}`,
     );
-    assert.equal(pickers(rows[1]).length, 0, "blur field is not a colour");
-    assert.equal(pickers(rows[2]).length, 1);
-    const picker = pickers(rows[0])[0];
-    assert.equal(
-      rows[0].row.children[0],
-      picker,
-      "swatch sits before the field",
-    );
-    const startColor = m.parseColor(doc, start);
-    const alpha = startColor?.alpha ?? 1;
-    if (startColor) assert.equal(picker.value, startColor.hex);
+    const alpha = parsed?.alpha ?? 1;
     for (const hex of picks) {
-      picker.value = hex;
-      picker.dispatch("input");
-      const back = m.parseColor(doc, rows[0].text.value);
-      assert.ok(
-        back,
-        `field holds an unparseable colour: ${rows[0].text.value}`,
-      );
+      const field = formatColor(hex, alpha);
+      const back = parseColor(ctx, field);
+      assert.ok(back, `field holds an unparseable colour: ${field}`);
       assert.equal(back.hex, hex);
       assert.ok(
         Math.abs(back.alpha - alpha) < 0.001,
         `alpha ${alpha} became ${back.alpha}`,
       );
     }
-    assert.deepEqual(
-      rows[0].text.events,
-      [],
-      "Sine must not save on every drag step",
-    );
-    picker.dispatch("change");
-    assert.deepEqual(
-      rows[0].text.events,
-      ["change"],
-      "closing the picker commits once",
-    );
+  },
+  { runs: RUNS },
+);
+
+await property(
+  "color picker: a color opens in the picker and comes back unchanged",
+  hexColor,
+  async (hex) => {
+    const { h, s, v } = hexToHsv(hex);
+    assert.ok(h >= 0 && h < 360 && s >= 0 && s <= 1 && v >= 0 && v <= 1);
+    assert.equal(hsvToHex({ h, s, v }), hex);
+    // The end of the hue slider is the same red as its start.
+    assert.equal(hsvToHex({ h: 360, s, v }), hsvToHex({ h: 0, s, v }));
   },
   { runs: RUNS },
 );

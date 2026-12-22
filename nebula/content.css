@@ -3,4 +3,6 @@
 @import url("modules/ui-font.css");
 @import url("content/transparent-settings.css");
 @import url("content/settings-page.css");
+@import url("content/settings-layout.css");
 @import url("content/mods-page.css");
+@import url("content/settings-visibility.css");

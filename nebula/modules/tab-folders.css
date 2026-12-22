@@ -24,6 +24,25 @@
   box-shadow: 0 0 3px var(--nebula-color-shadow) !important;
 }
 
+/* Custom folder color. Zen draws the icon from these three tokens and sets them
+ * on both :root and each folder, so both need the override. Zen's own recipe
+ * fades the accent to a pastel; here the front keeps the picked color. */
+@media (-moz-pref("nebula-folder-color", 1)) {
+  :root,
+  zen-folder {
+    --zen-folder-front-bgcolor: var(--nebula-folder-color) !important;
+    --zen-folder-behind-bgcolor: color-mix(
+      in srgb,
+      var(--nebula-folder-color) 65%,
+      black
+    ) !important;
+    --zen-folder-stroke: light-dark(
+      color-mix(in srgb, var(--nebula-folder-color) 45%, black),
+      color-mix(in srgb, var(--nebula-folder-color) 35%, white)
+    ) !important;
+  }
+}
+
 /* Nebula's folder styling (Background and vertical bar) */
 @media (-moz-pref("nebula-folder-styling")) {
   /* ------------------- Vertical Bar for Tab Group ------------------- */
@@ -45,6 +64,12 @@
     transition:
       background 0.3s ease,
       transform 0.2s ease;
+  }
+
+  @media (-moz-pref("nebula-folder-color", 1)) {
+    zen-folder > .tab-group-container::after {
+      background: var(--nebula-folder-color);
+    }
   }
 
   /* ------------------- Zen Folder Background ------------------- */

@@ -53,14 +53,7 @@
     z-index: -2;
     pointer-events: none;
     border-radius: var(--nebula-border-radius);
-    backdrop-filter: url("../filters/glass-floor.svg#dark");
-  }
-
-  :root[zen-compact-mode="true"][zen-should-be-dark-mode="false"]:not(
-      [inDOMFullscreen="true"]
-    )
-    #titlebar::before {
-    backdrop-filter: url("../filters/glass-floor.svg#light");
+    backdrop-filter: var(--nebula-glass-floor);
   }
 }
 
@@ -79,7 +72,7 @@ html[nebula-compact-mode] #titlebar > .zen-browser-generic-background,
 :root[zen-compact-mode="true"] #titlebar > .zen-browser-generic-background {
   background: transparent !important;
   border-radius: var(--nebula-border-radius) !important;
-  box-shadow: 0 4px 14px var(--nebula-color-shadow) !important;
+  box-shadow: var(--nebula-glass-shadow) !important;
   backdrop-filter: var(--nebula-glass) !important;
   isolation: auto !important;
   contain: none !important;
@@ -381,23 +374,14 @@ findbar {
   background: var(--nebula-color-glass) !important;
   backdrop-filter: var(--nebula-glass) !important;
   border-radius: var(--nebula-border-radius) !important;
-  box-shadow: 0 4px 14px var(--nebula-color-shadow) !important;
+  outline: none !important;
+  box-shadow: var(--nebula-glass-shadow) !important;
 }
 
 /* Transparent pages leave plain glass see-through (see above). */
 @media (-moz-pref("browser.tabs.allow_transparent_browser")) {
   findbar {
-    backdrop-filter: var(
-      --nebula-glass-underlay-dark,
-      url("../filters/glass-underlay.svg#dark")
-    ) !important;
-  }
-
-  :root[zen-should-be-dark-mode="false"] findbar {
-    backdrop-filter: var(
-      --nebula-glass-underlay-light,
-      url("../filters/glass-underlay.svg#light")
-    ) !important;
+    backdrop-filter: var(--nebula-glass-underlay) !important;
   }
 }
 
@@ -472,10 +456,9 @@ findbar toolbarbutton:active {
   font-weight: 600 !important;
 }
 
-/* The library sidebar needs its own glass surface behind its contents. */
+/* Tint only: this panel sits beside the page, with nothing behind to blur. */
 #sidebar-box {
   background: var(--nebula-color-glass) !important;
-  backdrop-filter: var(--nebula-glass) !important;
   border: none !important;
 }
 

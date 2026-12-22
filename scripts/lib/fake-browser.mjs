@@ -23,7 +23,7 @@ export const MODULES = [
   "NebulaCtrlTabDualBackgroundModule",
   "NebulaSearchSuggestionsModule",
   "NebulaPopupBlurModule",
-  "NebulaColorPickerModule",
+  "NebulaSettingsPageModule",
 ];
 
 const PREF_STRING = 32;
@@ -490,6 +490,9 @@ export function makeEnv({
     Cc: {
       "@mozilla.org/content/style-sheet-service;1": {
         getService: () => sheetService,
+      },
+      "@mozilla.org/chrome/chrome-registry;1": {
+        getService: () => ({ convertChromeURL: (uri) => uri }),
       },
     },
     Ci: { nsIFile: {}, nsIStyleSheetService: {} },

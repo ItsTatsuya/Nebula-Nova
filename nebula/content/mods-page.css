@@ -1,4 +1,4 @@
-/* Sine uses the same concentric section/card geometry as native Settings. */
+/* Sine's page uses the same cards as Zen's own settings pages. */
 @-moz-document url-prefix("about:preferences") {
   :root {
     --nebula-mods-radius: var(--nebula-settings-radius);
@@ -25,7 +25,7 @@
     background: var(--nebula-mods-section-surface) !important;
     border: var(--nebula-settings-border-width) solid
       var(--nebula-mods-card-border) !important;
-    border-radius: var(--nebula-settings-section-radius) !important;
+    border-radius: var(--nebula-settings-radius) !important;
     corner-shape: round !important;
   }
 
@@ -50,10 +50,25 @@
     height: 0 !important;
   }
 
-  /* The label sits on the rule; an opaque box behind it showed on glass. */
-  .sineItemPreferenceDialog .separator-label {
-    background: light-dark(rgb(255 255 255), rgb(24 24 30)) !important;
-    border-radius: var(--nebula-radius-small, 4px);
+  /* Sine puts the label on top of the rule with a solid box behind it, which
+   * shows on glass. Start the rule after the label instead. */
+  .sineItemPreferenceDialogContent vbox:has(> .separator-label) {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+
+    > hr {
+      flex: 1 !important;
+      width: auto !important;
+    }
+
+    > .separator-label {
+      position: static !important;
+      order: -1 !important;
+      margin-left: 0 !important;
+      transform: none !important;
+      background: none !important;
+    }
   }
 
   /* showModal() focuses Close, so the thick ring showed on every open. Keep a
@@ -67,7 +82,7 @@
   /* Config lists need their own opaque surface above the glass dialog.
    * Native popup content paints --panel-background-color inside its shadow root. */
   .sineItemPreferenceDialog menupopup.in-menulist {
-    --panel-background-color: light-dark(#f7f7fa, #25252b) !important;
+    --panel-background-color: var(--nebula-settings-popup) !important;
     --panel-text-color: light-dark(#15151a, #f4f4f6) !important;
     --panel-border-color: var(--nebula-mods-card-border) !important;
     --panel-border-radius: var(--nebula-mods-control-radius) !important;
@@ -149,108 +164,5 @@
   .sineItemPreferenceDialog button,
   #navigation-container button {
     appearance: none !important;
-  }
-
-  /* Sine checks a setting's conditions before its row is in the dialog, so
-   * conditional rows would show on first open. Rows that depend on another
-   * Nebula setting are hidden here; the queries update as settings change. */
-  @media (-moz-pref("nebula-ui-font-custom-enable")) {
-    .sineItemPreferenceDialogContent #nebula-ui-font {
-      display: none !important;
-    }
-  }
-
-  @media not (-moz-pref("nebula-ui-font-custom-enable")) {
-    .sineItemPreferenceDialogContent #nebula-ui-font-custom {
-      display: none !important;
-    }
-  }
-
-  /* Every light/dark string setting is a color; they stay collapsed until
-   * "Customize colors" is on. Saved colors still apply while hidden. */
-  @media not (-moz-pref("nebula-show-color-settings")) {
-    .sineItemPreferenceDialogContent
-      :is(
-        [id^="var-nebula-"]:is([id$="-light"], [id$="-dark"]),
-        #nebula-website-tint-note
-      ) {
-      display: none !important;
-    }
-  }
-
-  /* Single toolbar has no bar under the address bar to reveal bookmarks
-   * from, so auto-hide is off there. Show a note in place of the choice. */
-  @media (-moz-pref("zen.view.use-single-toolbar")) {
-    .sineItemPreferenceDialogContent #nebula-bookmarks-autohide {
-      display: none !important;
-    }
-  }
-
-  @media not (-moz-pref("zen.view.use-single-toolbar")) {
-    .sineItemPreferenceDialogContent #nebula-bookmarks-single-toolbar-note {
-      display: none !important;
-    }
-  }
-
-  /* Light and Strong set their own blur; the fields tune Balanced only. */
-  @media not (-moz-pref("nebula-glass-preset", 2)) {
-    .sineItemPreferenceDialogContent
-      :is(#var-nebula-glass-blur, #var-nebula-glass-saturation) {
-      display: none !important;
-    }
-  }
-
-  /* Sine skips scripts of mods installed outside its store unless unsafe
-   * JS is allowed. Explain why script features do nothing in that case. */
-  @media (-moz-pref("sine.allow-unsafe-js")) {
-    .sineItemPreferenceDialogContent #nebula-js-note {
-      display: none !important;
-    }
-  }
-
-  /* The custom gradient's colors only matter with the Custom glow. */
-  @media not (-moz-pref("nebula-glow-gradient", 4)) {
-    .sineItemPreferenceDialogContent [id^="var-nebula-glow-color-"] {
-      display: none !important;
-    }
-  }
-
-  /* The glow style only matters while the selected tab has a glow. */
-  @media (-moz-pref("nebula-active-tab-glow", 0)) {
-    .sineItemPreferenceDialogContent #nebula-active-tab-glow-style {
-      display: none !important;
-    }
-  }
-
-  /* The selected tab's glow color only matters with its Custom color. */
-  @media not (-moz-pref("nebula-active-tab-glow", 3)) {
-    .sineItemPreferenceDialogContent #var-nebula-active-tab-glow-color {
-      display: none !important;
-    }
-  }
-
-  /* Native color swatch the core script adds beside each color field. */
-  .sineItemPreferenceDialogContent .nebula-color-picker {
-    flex-shrink: 0;
-    width: 28px;
-    height: 28px;
-    margin-inline-end: 6px;
-    padding: 0;
-    border: none;
-    border-radius: var(--nebula-radius-small);
-    background: none;
-    cursor: pointer;
-  }
-
-  @media (-moz-pref("nebula-glow-gradient", 0)) {
-    .sineItemPreferenceDialogContent #nebula-hover-glow-still {
-      display: none !important;
-    }
-  }
-
-  @media not (-moz-pref("nebula-media-background-enabled")) {
-    .sineItemPreferenceDialogContent #nebula-media-background-style {
-      display: none !important;
-    }
   }
 }

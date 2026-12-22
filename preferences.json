@@ -2,7 +2,7 @@
   {
     "id": "nebula-js-note",
     "type": "text",
-    "label": "Media artwork, the icon-color tab glow, the custom font, popup blur and color swatches need Nebula Nova's script. Sine runs scripts from mods installed outside its store only when \"Allow unsafe JS\" is on in Sine's settings.",
+    "label": "Media artwork, the icon-color tab glow, the custom font, popup blur and Nebula Nova's own settings page need its script. Sine runs scripts from mods installed outside its store only when \"Allow unsafe JS\" is on in Sine's settings.",
     "margin": "12px 0",
     "size": "12px"
   },
@@ -46,6 +46,9 @@
     "label": "Blur strength",
     "defaultValue": "32px",
     "placeholder": "e.g. 32px",
+    "min": 0,
+    "max": 80,
+    "unit": "px",
     "margin": "12px 0"
   },
   {
@@ -54,6 +57,9 @@
     "label": "Color boost behind the glass",
     "defaultValue": "140%",
     "placeholder": "e.g. 140%",
+    "min": 50,
+    "max": 250,
+    "unit": "%",
     "margin": "12px 0"
   },
   {
@@ -76,6 +82,9 @@
     "label": "Corner radius",
     "defaultValue": "13px",
     "placeholder": "e.g. 13px",
+    "min": 0,
+    "max": 28,
+    "unit": "px",
     "margin": "12px 0"
   },
   {
@@ -508,6 +517,34 @@
     "margin": "12px 0"
   },
   {
+    "type": "dropdown",
+    "property": "nebula-folder-color",
+    "label": "Folder color",
+    "value": "number",
+    "defaultValue": 0,
+    "placeholder": false,
+    "options": [
+      {
+        "label": "Zen color",
+        "value": 0
+      },
+      {
+        "label": "Custom color",
+        "value": 1
+      }
+    ],
+    "margin": "12px 0"
+  },
+  {
+    "type": "string",
+    "property": "var-nebula-folder-color",
+    "label": "Custom folder color",
+    "defaultValue": "#4f8cff",
+    "placeholder": "#4f8cff",
+    "border": "value",
+    "margin": "12px 0"
+  },
+  {
     "type": "separator",
     "label": "⭐ Essentials",
     "margin": "16px 0 12px"
@@ -518,6 +555,9 @@
     "label": "Minimum Essentials tile width",
     "defaultValue": "60px",
     "placeholder": "e.g. 60px",
+    "min": 40,
+    "max": 140,
+    "unit": "px",
     "margin": "12px 0"
   },
   {
@@ -568,6 +608,9 @@
     "label": "Gray out inactive workspace icons",
     "defaultValue": "100%",
     "placeholder": "e.g. 100%",
+    "min": 0,
+    "max": 100,
+    "unit": "%",
     "margin": "12px 0"
   },
   {
@@ -844,6 +887,16 @@
     "label": "Raise the media player by",
     "defaultValue": "0px",
     "placeholder": "e.g. 25px",
+    "min": -20,
+    "max": 80,
+    "unit": "px",
+    "margin": "12px 0"
+  },
+  {
+    "type": "checkbox",
+    "property": "nebula-pip-square-corners",
+    "label": "Square corners on the Picture-in-Picture window",
+    "defaultValue": false,
     "margin": "12px 0"
   }
 ]

@@ -2,7 +2,7 @@
 // @name           Nebula Nova
 // @description    Central engine for Nebula Nova with all modules
 // @author         ItsTatsuya
-// @version        4.2.4
+// @version        4.3.0
 // @include        main
 // @grant          none
 // ==/UserScript==
@@ -313,7 +313,8 @@
         }
         const defaults = prefs.getDefaultBranch("");
         for (const entry of this._configPrefs) {
-          // Zen owns the window-control and Essentials glow options; keep their native defaults.
+          // Zen owns the window-control and Essentials glow options; keep their native
+          // defaults.
           if (!/^(?:var-)?nebula-/.test(entry.property)) continue;
           const value = entry.defaultValue;
           try {
@@ -423,7 +424,8 @@
         const css = `@-moz-document url("chrome://browser/content/browser.xhtml"),
             url("chrome://browser/content/places/bookmarksSidebar.xhtml"),
             url("chrome://browser/content/places/historySidebar.xhtml"),
-            url-prefix("about:preferences") {
+            url-prefix("about:preferences"),
+            url-prefix("chrome://sine/content/Nebula/") {
             :root, :root#main-window { ${declarations} ${this._underlayDeclarations()} }
           }
           html[mozdisallowselectionprint] {
@@ -485,9 +487,9 @@
       // The floor is clipped to the element: unclipped, it fills the blur's
       // inflated region and darkens the edges. Resetting alpha after the blur
       // renormalises the edges to pixels inside the element, so opaque pages
-      // match plain blur(). The floor is Zen's own window background, which
-      // is what shows behind a transparent page: a black floor made the
-      // settled sidebar go black there after its glass slide.
+      // match plain blur(). The floor stands in for the system backdrop
+      // behind the window. Zen's tints lie over it, so using Zen's own window
+      // color tinted it twice and the glass went black.
       const filter = (id, color) =>
         `<filter id="${id}" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">` +
         `<feFlood flood-color="${color}" x="0" y="0" width="100%" height="100%" result="floor"/>` +
@@ -496,7 +498,7 @@
         `<feComponentTransfer><feFuncA type="linear" slope="0" intercept="1"/></feComponentTransfer>` +
         `<feColorMatrix type="saturate" values="${amount}"/></filter>`;
       const svg = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
-        `<svg xmlns="http://www.w3.org/2000/svg">${filter("dark", "#1b1b1b")}${filter("light", "#ebebeb")}</svg>`,
+        `<svg xmlns="http://www.w3.org/2000/svg">${filter("dark", "#404040")}${filter("light", "#ebebeb")}</svg>`,
       )}`;
       return (
         `--nebula-glass-underlay-dark: url("${svg}#dark") !important;` +
@@ -2017,26 +2019,21 @@
     }
   }
 
-  // ========== NebulaColorPickerModule ==========
+  // ========== NebulaSettingsPageModule ==========
   /**
-   * Sine only offers text fields, so this adds a native color swatch beside
-   * each of Nebula's color fields in its Mods settings dialog. Settings is a
-   * parent-process page, so its document is reachable from the window that
-   * hosts its tab. The text field stays the source of truth: the swatch
-   * writes it and Sine's own change handler saves it.
+   * Opens Nebula's own settings page from its settings button in Sine's mod
+   * list. Without this script, Sine's dialog still opens from the same
+   * preferences.json. Every browser window listens; the first one to see the
+   * click handles it and stops the rest.
    */
-  class NebulaColorPickerModule {
-    static FIELD =
-      /^var-nebula-(?:glow-color-\d|active-tab-glow-color|.+-(?:light|dark))$/;
-    static XHTML = "http://www.w3.org/1999/xhtml";
+  class NebulaSettingsPageModule {
+    static URL = "chrome://sine/content/Nebula/nebula/settings/settings.html";
     static PAGE = /^about:(?:preferences|settings)\b/;
-    static CLAIM = "__nebulaColorPickerOwner";
 
     constructor() {
-      this._docs = new Map();
-      this._textListeners = new Map();
-      this._ctx = null;
       this._services = null;
+      this._pages = new Set();
+      this._onClick = this._onClick.bind(this);
     }
 
     init() {
@@ -2045,230 +2042,63 @@
           globalThis.Services ||
           ChromeUtils.importESModule("resource://gre/modules/Services.sys.mjs")
             .Services;
+        // Sine versions without the sine: package cannot serve the page;
+        // this throws there and Sine's dialog stays in use.
+        Cc["@mozilla.org/chrome/chrome-registry;1"]
+          .getService(Ci.nsIChromeRegistry)
+          .convertChromeURL(
+            this._services.io.newURI(NebulaSettingsPageModule.URL),
+          );
         this._services.obs.addObserver(this, "document-element-inserted");
       } catch (err) {
-        Nebula.logger.warn(`⚠️ [ColorPicker] Could not watch Settings: ${err}`);
+        this._services = null;
+        Nebula.logger.warn(`⚠️ [SettingsPage] Using Sine's dialog: ${err}`);
         return;
       }
-      // Settings tabs and windows that were open before this script ran.
-      for (const browser of window.gBrowser?.browsers || []) {
+      // Settings pages that were open before this script ran: tabs, and the
+      // <browser> in Zen's own Settings window.
+      for (const win of this._services.wm.getEnumerator(null)) {
         try {
-          const doc = browser.contentDocument;
-          if (doc) this._watch(doc);
+          for (const browser of win.document.querySelectorAll("browser"))
+            this.observe(browser.contentDocument);
         } catch {}
       }
-      try {
-        const windows = this._services.wm.getEnumerator(null);
-        while (windows.hasMoreElements()) {
-          try {
-            // Zen's Settings window hosts the page in a <browser>.
-            const doc = windows.getNext().document;
-            this._watch(doc);
-            for (const browser of doc.querySelectorAll("browser")) {
-              try {
-                if (browser.contentDocument)
-                  this._watch(browser.contentDocument);
-              } catch {}
-            }
-          } catch {}
-        }
-      } catch {}
     }
 
     observe(doc) {
-      this._watch(doc);
-    }
-
-    _watch(doc) {
-      if (
-        this._docs.has(doc) ||
-        !NebulaColorPickerModule.PAGE.test(doc?.documentURI || "")
-      )
-        return;
-      const page = doc.defaultView;
-      if (!page) return;
-      // Each browser window runs this script, so exactly one must handle the
-      // page. A Settings tab belongs to the browser window hosting it. Zen
-      // 1.25+ opens Settings in its own window, which the first browser
-      // window to see it claims.
-      try {
-        const host = page.docShell?.chromeEventHandler;
-        const owner = host?.localName === "browser" ? host.ownerGlobal : null;
-        if (owner?.gBrowser) {
-          if (owner !== window) return;
-        } else {
-          const claim = NebulaColorPickerModule.CLAIM;
-          if (page[claim] && page[claim] !== window && !page[claim].closed)
-            return;
-          page[claim] = window;
-        }
-      } catch {
-        return;
-      }
-      let rafId = 0;
-      const observer = new page.MutationObserver(() => {
-        if (rafId) return;
-        rafId = page.requestAnimationFrame(() => {
-          rafId = 0;
-          if (!this._docs.has(doc)) return;
-          this._decorate(doc);
-        });
+      const page = doc?.defaultView;
+      if (!page || !NebulaSettingsPageModule.PAGE.test(doc.documentURI)) return;
+      this._pages.add(page);
+      page.addEventListener("click", this._onClick, true);
+      page.addEventListener("unload", () => this._pages.delete(page), {
+        once: true,
       });
-      observer.observe(doc, { childList: true, subtree: true });
-      const onUnload = () => {
-        if (rafId) {
-          try {
-            page.cancelAnimationFrame?.(rafId);
-          } catch {}
-          rafId = 0;
-        }
-        observer.disconnect();
-        this._docs.delete(doc);
-        this._textListeners.delete(doc);
-      };
-      this._docs.set(doc, {
-        observer,
-        page,
-        onUnload,
-        cancelRaf: () => {
-          if (rafId) {
-            try {
-              page.cancelAnimationFrame?.(rafId);
-            } catch {}
-            rafId = 0;
-          }
-        },
-      });
-      page.addEventListener("unload", onUnload, { once: true });
     }
 
-    _decorate(doc) {
-      for (const row of doc.querySelectorAll(
-        '.sineItemPreferenceDialogContent hbox[id^="var-nebula-"]',
-      )) {
-        if (!NebulaColorPickerModule.FIELD.test(row.id)) continue;
-        const text = row.querySelector('input[type="text"]');
-        if (!text || row.querySelector(".nebula-color-picker")) continue;
-        const picker = doc.createElementNS(
-          NebulaColorPickerModule.XHTML,
-          "input",
-        );
-        picker.type = "color";
-        picker.className = "nebula-color-picker";
-        picker.title = "Pick a color";
-        const sync = () => {
-          const color = this.parseColor(doc, text.value);
-          if (color) picker.value = color.hex;
-        };
-        sync();
-        text.addEventListener("change", sync);
-        let listeners = this._textListeners.get(doc);
-        if (!listeners) {
-          listeners = [];
-          this._textListeners.set(doc, listeners);
-        }
-        // Sine rebuilds the dialog on commit; drop listeners on removed fields.
-        for (let i = listeners.length - 1; i >= 0; i--) {
-          const [oldText, oldSync] = listeners[i];
-          if (oldText.isConnected) continue;
-          oldText.removeEventListener("change", oldSync);
-          listeners.splice(i, 1);
-        }
-        listeners.push([text, sync]);
-        picker.addEventListener("input", () => {
-          // A color input has no alpha; keep the field's existing alpha.
-          const alpha = this.parseColor(doc, text.value)?.alpha ?? 1;
-          text.value = this.formatColor(picker.value, alpha);
-          text.style.borderColor = text.value;
-        });
-        // Commit once the picker closes, so Sine saves and rebuilds once.
-        picker.addEventListener("change", () =>
-          text.dispatchEvent(new doc.defaultView.Event("change")),
-        );
-        text.before(picker);
-      }
-    }
-
-    /** Any CSS color to { hex, alpha }, using the canvas color parser. */
-    parseColor(doc, value) {
-      const trimmed = String(value ?? "").trim();
-      if (!trimmed) return null;
-      if (
-        trimmed.startsWith("#") &&
-        !/^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(trimmed)
-      )
-        return null;
-      this._ctx ??= doc
-        .createElementNS(NebulaColorPickerModule.XHTML, "canvas")
-        .getContext("2d");
-      const ctx = this._ctx;
-      ctx.fillStyle = "#000000";
-      ctx.fillStyle = trimmed;
-      const parsed = ctx.fillStyle;
-      if (
-        parsed === "#000000" &&
-        !/^(?:#(?:0{3}|0{4}|0{6}|0{8})|black)$/i.test(trimmed)
-      ) {
-        // Unparseable values leave fillStyle alone, unless they were black.
-        ctx.fillStyle = "#ffffff";
-        ctx.fillStyle = trimmed;
-        if (ctx.fillStyle === "#ffffff") return null;
-      }
-      return this.splitColor(ctx.fillStyle);
-    }
-
-    /** Canvas serialises colors as #rrggbb or rgba(r, g, b, a). */
-    splitColor(serialised) {
-      if (/^#[0-9a-f]{6}$/i.test(serialised))
-        return { hex: serialised.toLowerCase(), alpha: 1 };
-      const m = /^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)$/.exec(
-        serialised,
-      );
-      if (!m) return null;
-      const hex = `#${m
-        .slice(1, 4)
-        .map((n) => Number(n).toString(16).padStart(2, "0"))
-        .join("")}`;
-      return { hex, alpha: m[4] === undefined ? 1 : Number(m[4]) };
-    }
-
-    formatColor(hex, alpha) {
-      const num = Number(alpha);
-      const a = Number.isNaN(num) ? 1 : Math.min(1, Math.max(0, num));
-      if (a >= 1) return hex;
-      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-      return `rgba(${r}, ${g}, ${b}, ${Math.min(0.999, Number(a.toFixed(3)))})`;
+    _onClick(event) {
+      const button = event.target?.closest?.(".sineItemConfigureButton");
+      if (button?.closest(".sineItem")?.getAttribute("mod-id") !== "Nebula")
+        return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      // Settings may be its own window; open the page in a browser window.
+      const win =
+        this._services.wm.getMostRecentWindow("navigator:browser") || window;
+      win.switchToTabHavingURI(NebulaSettingsPageModule.URL, true);
+      win.focus();
     }
 
     destroy() {
       try {
         this._services?.obs.removeObserver(this, "document-element-inserted");
       } catch {}
-      for (const [doc, { observer, page, onUnload, cancelRaf }] of this._docs) {
-        cancelRaf();
-        observer.disconnect();
+      for (const page of this._pages) {
         try {
-          page?.removeEventListener("unload", onUnload);
-        } catch {}
-        try {
-          if (page?.[NebulaColorPickerModule.CLAIM] === window)
-            delete page[NebulaColorPickerModule.CLAIM];
-        } catch {}
-        try {
-          for (const picker of doc.querySelectorAll(".nebula-color-picker"))
-            picker.remove();
+          page.removeEventListener("click", this._onClick, true);
         } catch {}
       }
-      this._docs.clear();
-      for (const listeners of this._textListeners.values()) {
-        for (const [text, sync] of listeners) {
-          try {
-            text.removeEventListener("change", sync);
-          } catch {}
-        }
-      }
-      this._textListeners.clear();
-      this._ctx = null;
+      this._pages.clear();
+      this._services = null;
     }
   }
 
@@ -2281,7 +2111,7 @@
   Nebula.register(NebulaCtrlTabDualBackgroundModule);
   Nebula.register(NebulaSearchSuggestionsModule);
   Nebula.register(NebulaPopupBlurModule);
-  Nebula.register(NebulaColorPickerModule);
+  Nebula.register(NebulaSettingsPageModule);
 
   // Start the core
   Nebula.init();

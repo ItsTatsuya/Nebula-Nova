@@ -175,6 +175,26 @@ await prove(
   },
 );
 
+await prove(
+  "the settings page can show every preference: sizes have a range holding their default, light colours are followed by their dark pair",
+  () => {
+    let sizes = 0;
+    fields.forEach((f, i) => {
+      if (/^-?[\d.]+(?:px|%)$/.test(f.defaultValue)) {
+        const value = parseFloat(f.defaultValue);
+        assert.equal(f.defaultValue, `${value}${f.unit}`, f.property);
+        assert.ok(f.min <= value && value <= f.max, f.property);
+        sizes++;
+      }
+      if (f.property.endsWith("-light")) {
+        const dark = f.property.replace(/light$/, "dark");
+        assert.equal(fields[i + 1]?.property, dark);
+      }
+    });
+    return `${sizes} sizes`;
+  },
+);
+
 await prove("every string default passes its own validation unchanged", () => {
   const supports = (p, v) => {
     try {
